@@ -1,27 +1,28 @@
-import motorcyclesData from "./data/motorcycles.json";
-import type { Motorcycle } from "./types/motorcycle";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+
+import Home from "./pages/Home";
+import Catalog from "./pages/Catalog";
+import MotorcycleDetails from "./pages/MotorcycleDetails";
+import Compare from "./pages/Compare";
+import NotFound from "./pages/NotFound";
+import MainLayout from "./layouts/MainLayout";
+
+import "./App.css"
 
 function App() {
-  const motorcycles: Motorcycle[] = motorcyclesData;
-
   return (
-    <div>
-      <h1>MotoVerse</h1>
-      <p>O universo sobre duas rodas.</p>
-
-      {motorcycles.map((motorcycle) => (
-        <div key={motorcycle.slug}>
-          <h2>{motorcycle.model}</h2>
-          <p>Marca: {motorcycle.brand}</p>
-          <p>Ano: {motorcycle.year}</p>
-          <p>Preço: R$ {motorcycle.price}</p>
-          <p>Potência: {motorcycle.engine.power}</p>
-          <p>Cilindrada: {motorcycle.engine.displacement}</p>
-          <hr />
-        </div>
-      ))}
-    </div>
-  );
+    <BrowserRouter>
+      <Routes>
+        <Route element={<MainLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/motos" element={<Catalog />} />
+          <Route path="/motos/:slug" element={<MotorcycleDetails />} />
+          <Route path="/comparar" element={<Compare />} />
+          <Route path="/*" element={<NotFound />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  )
 }
 
 export default App;
