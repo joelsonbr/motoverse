@@ -4,14 +4,14 @@ import Footer from "../components/Footer";
 
 export default function MainLayout() {
     return (
-        <>
+        <div className="flex min-h-dvh flex-col">
             <Navbar />
 
-            <main>
+            <main className="flex-1">
                 <Outlet />
             </main>
 
             <Footer />
-        </>
+        </div>
     );
 }
