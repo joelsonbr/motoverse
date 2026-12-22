@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { getMotorcycles } from "../services/motorcycleService";
+import MotorcycleCard from "../components/motorcycles/MotorcycleCard";
 import type { Motorcycle } from "../types/motorcycle";
 
 function Catalog() {
@@ -32,19 +33,32 @@ function Catalog() {
   }
 
   return (
-    <div>
-      <h1>Motor</h1>
-      <p>O universo sobre duas rodas.</p>
+    <section className="container-page py-16">
 
-      {motorcycles.map((moto) => (
-        <div key={moto.slug}>
-          <h2>{moto.model}</h2>
-          <p>Marca: {moto.brand}</p>
-          <p>Preco: R$ {moto.price}</p>
-          <p>Potênci: {moto.engine.power}</p>
-        </div>
-      ))}
-    </div>
+      <div className="mb-10">
+        <span className="font-mono text-xs uppercase tracking-widest text-primary">
+          MotoVerse / Collection
+        </span>
+
+        <h1 className="mt-3 text-4xl md:text-5xl">
+          Catálogo de motocicletas
+        </h1>
+
+        <p className="mt-4 text-muted">
+          Explore modelos, tecnologias e especificações.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+        {motorcycles.map((motorcycle) => (
+          <MotorcycleCard
+            key={motorcycle.slug}
+            motorcycle={motorcycle}
+          />
+        ))}
+      </div>
+
+    </section>
   );
 }
 
