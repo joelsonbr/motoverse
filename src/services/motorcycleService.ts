@@ -25,3 +25,19 @@ export async function getFeaturedMotorcycles(): Promise<Motorcycle[]> {
 
     return data;
 }
+
+export async function getMotorcycleBySlug(
+    slug: string
+): Promise<Motorcycle | null> {
+    const { data, error } = await supabase
+        .from("motorcycles")
+        .select("*")
+        .eq("slug", slug)
+        .maybeSingle();
+
+    if (error) {
+        throw new Error(error.message);
+    }
+
+    return data;
+}
