@@ -1,7 +1,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import dotenv from "dotenv";
-import motorcycles from "../src/data/motorcycles.json";
+import motorcycles from "../../src/data/motorcycles.json";
 
 dotenv.config({ path: ".env.seed" });
 

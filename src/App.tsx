@@ -7,8 +7,6 @@ import Compare from "./pages/Compare";
 import NotFound from "./pages/NotFound";
 import MainLayout from "./layouts/MainLayout";
 
-import "./App.css"
-
 function App() {
   return (
     <BrowserRouter>
