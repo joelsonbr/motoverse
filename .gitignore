@@ -26,3 +26,6 @@ supabase/.temp/
 *.njsproj
 *.sln
 *.sw?
+
+# MotoVerse Data Engine
+scripts/scrapers/output/
