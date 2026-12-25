@@ -8,6 +8,7 @@ export interface Source {
     name: string;
     url: string;
     verifiedAt: string;
+    officialImage?: string;
 }
 
 export interface Technology {
@@ -28,7 +29,7 @@ export interface Suspension {
 export interface Brakes {
     front: string;
     rear: string;
-    abs: boolean;
+    abs: boolean | null;
 }
 
 export interface Dimensions {
@@ -50,6 +51,13 @@ export interface Engine {
     transmission: number | null;
 }
 
+export interface ColorVariant {
+    id: string;
+    name: string;
+    hex: string[];
+    images: string[];
+}
+
 export interface Motorcycle {
     slug: string;
     brand: string;
@@ -66,8 +74,11 @@ export interface Motorcycle {
     suspension: Suspension;
     tires: Tires;
     technologies: Technology[];
+
     colors: string[];
+    colorVariants?: ColorVariant[];
     images: string[];
+
     sources: Source[];
     theme: Theme;
 }

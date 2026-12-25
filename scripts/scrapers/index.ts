@@ -1,3 +1,5 @@
+import { mkdir } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import { scrapeKawasaki } from "./brands/kawasaki";
 import { scrapeYamaha } from "./brands/yamaha";
 
@@ -64,7 +66,7 @@ async function processMotorcycle(
     return normalized;
 }
 
-async function main() {
+export async function collectMotorcycles(): Promise<NormalizedMotorcycle[]> {
     const start = Date.now();
 
     const motorcycles: NormalizedMotorcycle[] = [];
@@ -96,7 +98,9 @@ async function main() {
         }
     }
 
-    if (motorcycles.length > 0) {
+    // Sempre grava a coleta atual, mesmo se todas as fontes falharem.
+    await mkdir("scripts/scrapers/output", { recursive: true });
+    {
         await saveOutput(
             "scripts/scrapers/output",
             "motorcycles.json",
@@ -110,9 +114,14 @@ async function main() {
 
     console.log("Motos coletadas:", motorcycles.length);
     console.log("Tempo:", (Date.now() - start) / 1000, "segundos");
+    return motorcycles;
 }
 
-main().catch((error) => {
-    console.error(error);
-    process.exitCode = 1;
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+    collectMotorcycles().then(motorcycles => {
+        if (!motorcycles.length) process.exitCode = 1;
+    }).catch(error => {
+        console.error(error);
+        process.exitCode = 1;
+    });
+}
