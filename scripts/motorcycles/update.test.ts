@@ -6,7 +6,7 @@ import path from "node:path";
 import { normalizeColors } from "../scrapers/normalizers/normalizeColors.ts";
 import { mergeColorVariants, planData, type MotorcycleRow } from "../database/sync.ts";
 import { planImages } from "../storage/upload-images.ts";
-import type { Motorcycle } from "../../src/types/motorcycle";
+import type { Motorcycle } from "../../src/types/motorcycle.ts";
 
 const names = [
     "Lime Green",
@@ -90,4 +90,56 @@ test("upload incremental, placeholder, pasta desconhecida e arquivo alterado", a
     } finally {
         await rm(root, { recursive: true, force: true });
     }
+});
+
+
+import { selectCollectionUrls } from "../scrapers/core/selectUrls.ts";
+import { formatPlan } from "./report.ts";
+
+const registeredUrls = [
+    "https://www.kawasakibrasil.com/pt_br/motorcycles/ninja/ninja-500-se-2026.html",
+    "https://www.kawasakibrasil.com/pt_br/motorcycles/ninja/ninja-zx-4r-se-2027.html",
+    "https://www.kawasakibrasil.com/pt_br/motorcycles/ninja/ninja-650-2026.html",
+    "https://www.yamaha-motor.com.br/product/r15-abs-774180",
+    "https://www.yamaha-motor.com.br/product/r3-abs-connected-770613",
+];
+
+test("filtro Kawasaki seleciona somente uma URL, antes da coleta", () => {
+    assert.deepEqual(selectCollectionUrls(registeredUrls, { model: "kawasaki-ninja-500-se-2026" }), [registeredUrls[0]]);
+    assert.equal(selectCollectionUrls(registeredUrls).length, 5);
+});
+
+test("filtro Yamaha resolve produto e fonte cadastrada sem visitar outros modelos", () => {
+    assert.deepEqual(selectCollectionUrls(registeredUrls, { model: "yamaha-r15-abs-2027" }), [registeredUrls[3]]);
+    assert.deepEqual(selectCollectionUrls(registeredUrls, {
+        model: "yamaha-r15-2027",
+        sourceUrls: [registeredUrls[3] + "?origin=test"],
+    }), [registeredUrls[3]]);
+});
+
+test("modelo sem URL correspondente interrompe, em vez de coletar todas", () => {
+    assert.throws(() => selectCollectionUrls(registeredUrls, { model: "kawasaki-inexistente-2026" }));
+});
+
+test("relatório resume 3 variantes e 18 arquivos sem exibir URLs", () => {
+    const current = { ...motorcycle(), colorVariants: [], colors: ["Antiga"], id: "test", updated_at: null };
+    const variants = normalizeColors(names);
+    const uploads = variants.flatMap(v => {
+        const files = ["main.webp", "side.webp", "front.webp", "rear.webp", "dashboard.webp", "engine.webp"];
+        v.images = files.map(name => "https://example.test/" + v.id + "/" + name);
+        return files.map(name => ({
+            name: v.name + "/" + name,
+            storagePath: v.id + "/hash/" + name,
+            buffer: Buffer.from("test"),
+        }));
+    });
+    const report = formatPlan({
+        slug: current.slug, previous: current,
+        changes: { colorVariants: variants, colors: names, images: variants[0].images },
+        uploads, warnings: [],
+    }).join("\n");
+    assert.match(report, /Cores: 0 → 3/);
+    assert.equal((report.match(/6\/6 imagens/g) ?? []).length, 3);
+    assert.match(report, /18 arquivo/);
+    assert.doesNotMatch(report, /https:\/\//);
 });

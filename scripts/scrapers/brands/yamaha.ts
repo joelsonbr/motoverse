@@ -3,7 +3,8 @@ import { chromium } from "playwright";
 import type { ScrapedMotorcycle } from "../core/types";
 
 export async function scrapeYamaha(
-    url: string
+    url: string,
+    verbose = true
 ): Promise<ScrapedMotorcycle> {
 
     const start = Date.now();
@@ -23,7 +24,7 @@ export async function scrapeYamaha(
 
         page.setDefaultTimeout(20000);
 
-        console.log("Abrindo site da Yamaha...");
+        if (verbose) console.log("Abrindo site da Yamaha...");
 
         await page.goto(url, {
             waitUntil: "domcontentloaded",
@@ -55,12 +56,12 @@ export async function scrapeYamaha(
                 state: "hidden",
             });
 
-            console.log("Aviso da Yamaha fechado!");
+            if (verbose) console.log("Aviso da Yamaha fechado!");
         }
 
         const title = await page.title();
 
-        console.log("Página:", title);
+        if (verbose) console.log("Página:", title);
 
         // ==========================================
         // FABRICANTE E MODELO
@@ -220,7 +221,7 @@ export async function scrapeYamaha(
             .locator("button")
             .allTextContents();
 
-        console.log("Categorias:", categories);
+        if (verbose) console.log("Categorias:", categories);
 
         const specifications: Record<string, string> = {};
 
@@ -229,7 +230,7 @@ export async function scrapeYamaha(
 
             if (!name) continue;
 
-            console.log("Extraindo:", name);
+            if (verbose) console.log("Extraindo:", name);
 
             const button = specs.getByRole("button", {
                 name,
@@ -286,7 +287,7 @@ export async function scrapeYamaha(
                 }
             }
 
-            console.log("Dados coletados:", count);
+            if (verbose) console.log("Dados coletados:", count);
         }
 
         // ==========================================
@@ -329,9 +330,9 @@ export async function scrapeYamaha(
             checkedAt: new Date().toISOString(),
         };
 
-        console.log("\nRESULTADO DA COLETA");
+        if (verbose) console.log("\nRESULTADO DA COLETA");
 
-        console.table({
+        if (verbose) console.table({
             marca: motorcycle.brand,
             modelo: motorcycle.model,
             ano: motorcycle.year,
@@ -347,10 +348,11 @@ export async function scrapeYamaha(
         return motorcycle;
 
     } catch (error) {
-        console.error("Erro no scraper Yamaha:", error);
+        if (verbose) console.error("Erro no scraper Yamaha:", error);
         throw error;
 
     } finally {
         await browser.close();
     }
 }
+

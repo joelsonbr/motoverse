@@ -23,6 +23,9 @@ export default function MotorcycleDetails() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
+    const [selectedColorId, setSelectedColorId] =
+        useState<string | null>(null);
+
     useEffect(() => {
         let active = true;
 
@@ -30,6 +33,7 @@ export default function MotorcycleDetails() {
             setLoading(true);
             setError(null);
             setMotorcycle(null);
+            setSelectedColorId(null);
 
             try {
                 if (!slug) return;
@@ -53,7 +57,6 @@ export default function MotorcycleDetails() {
         }
 
         loadMotorcycle();
-
         window.scrollTo(0, 0);
 
         return () => {
@@ -82,11 +85,14 @@ export default function MotorcycleDetails() {
     if (error || !motorcycle) {
         return (
             <section className="container-page flex min-h-[70vh] flex-col items-center justify-center gap-5 py-16 text-center">
-
                 {error ? (
                     <AlertCircle size={56} className="text-primary" />
                 ) : (
-                    <Bike size={64} strokeWidth={1} className="text-muted" />
+                    <Bike
+                        size={64}
+                        strokeWidth={1}
+                        className="text-muted"
+                    />
                 )}
 
                 <h1 className="text-3xl">
@@ -107,10 +113,25 @@ export default function MotorcycleDetails() {
                     <ArrowLeft size={18} />
                     Voltar ao catálogo
                 </Link>
-
             </section>
         );
     }
+
+    // Variantes cadastradas no Supabase
+    const colorVariants = motorcycle.colorVariants ?? [];
+
+    // Cor selecionada ou primeira cor disponível com imagem principal
+    const selectedColor =
+        colorVariants.find(
+            color => color.id === selectedColorId
+        ) ??
+        colorVariants.find(color => Boolean(color.images?.[0])) ??
+        colorVariants[0];
+
+    // Prioriza a galeria da cor selecionada
+    const galleryImages = selectedColor
+        ? selectedColor.images ?? []
+        : motorcycle.images ?? [];
 
     return (
         <article className="container-page py-8 md:py-12">
@@ -141,26 +162,24 @@ export default function MotorcycleDetails() {
             <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-12">
 
                 <MotorcycleGallery
-                    key={motorcycle.slug}
-                    images={motorcycle.images ?? []}
+                    key={`${motorcycle.slug}-${selectedColor?.id ?? "default"}`}
+                    images={galleryImages}
                     name={`${motorcycle.brand} ${motorcycle.model}`}
                 />
 
                 <MotorcycleOverview
                     motorcycle={motorcycle}
+                    selectedColorId={selectedColor?.id}
+                    onSelectColor={setSelectedColorId}
                 />
 
             </div>
 
             {/* Ficha técnica */}
-            <MotorcycleSpecs
-                motorcycle={motorcycle}
-            />
+            <MotorcycleSpecs motorcycle={motorcycle} />
 
             {/* Tecnologias e referências */}
-            <MotorcycleTechnologies
-                motorcycle={motorcycle}
-            />
+            <MotorcycleTechnologies motorcycle={motorcycle} />
 
             <div className="border-t border-border py-8">
                 <Link

@@ -2,13 +2,14 @@ import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout } from "node:process";
-import type { Motorcycle } from "../../src/types/motorcycle";
+import type { Motorcycle } from "../../src/types/motorcycle.ts";
 import { collectMotorcycles } from "../scrapers/index.ts";
 import { normalizeColors } from "../scrapers/normalizers/normalizeColors.ts";
 import { createMotorcycle, planData, same, type MotorcycleRow } from "../database/sync.ts";
-import { planImages, type PlannedUpload } from "../storage/upload-images.ts";
+import { planImages } from "../storage/upload-images.ts";
+import { printPlan, type ChangePlan } from "./report.ts";
 
-dotenv.config({ path: ".env.seed" });
+dotenv.config({ path: ".env.seed", quiet: true });
 
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SECRET_KEY;
@@ -18,6 +19,7 @@ const supabase = createClient(url, key);
 const bucket = supabase.storage.from("motorcycles");
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
+const verbose = args.includes("--verbose");
 const imagesOnly = args.includes("--images-only");
 const colorsOnly = imagesOnly || args.includes("--colors-only");
 const modelArg = args.indexOf("--model");
@@ -25,14 +27,6 @@ const model = modelArg >= 0 ? args[modelArg + 1] : undefined;
 
 if (modelArg >= 0 && (!model || model.startsWith("--"))) {
     throw new Error("Informe o slug depois de --model.");
-}
-
-interface ChangePlan {
-    slug: string;
-    previous: MotorcycleRow | null;
-    changes: Record<string, unknown>;
-    uploads: PlannedUpload[];
-    warnings: string[];
 }
 
 async function loadCatalog(): Promise<MotorcycleRow[]> {
@@ -52,26 +46,6 @@ async function loadCatalog(): Promise<MotorcycleRow[]> {
         rows.push(...data as MotorcycleRow[]);
         if (data.length < pageSize) return rows;
     }
-}
-
-function printPlan(plan: ChangePlan) {
-    console.log("\n" + plan.slug);
-    for (const warning of plan.warnings) console.log("  AVISO:", warning);
-
-    if (!plan.previous) {
-        console.log("  Novo modelo:");
-        console.dir(plan.changes, { depth: null });
-    } else {
-        for (const [field, after] of Object.entries(plan.changes)) {
-            console.log("  Alteração:", field);
-            console.dir({
-                antes: plan.previous[field as keyof MotorcycleRow],
-                depois: after,
-            }, { depth: null });
-        }
-    }
-    for (const image of plan.uploads) console.log("  Imagem nova/alterada:", image.name);
-    if (!Object.keys(plan.changes).length && !plan.uploads.length) console.log("  Sem alterações.");
 }
 
 async function publish(plan: ChangePlan) {
@@ -111,12 +85,19 @@ async function publish(plan: ChangePlan) {
 async function main() {
     console.log("\nMOTOVERSE UPDATE ENGINE");
     console.log("Modo:", apply ? "Revisão e aprovação" : "Simulação (sem alterar Supabase)");
+    console.log("Escopo:", model ?? "Todos os modelos");
+    console.log("Atualizar:", imagesOnly ? "Imagens" : colorsOnly ? "Cores e imagens" : "Dados e imagens");
     if (apply && (!stdin.isTTY || !stdout.isTTY)) {
         throw new Error("--apply exige um terminal interativo para a aprovação.");
     }
 
-    // Usa somente os resultados dessa execução; nunca um JSON antigo.
-    const collected = imagesOnly ? [] : await collectMotorcycles();
+    // Resolve o filtro ANTES de consultar os fabricantes.
+    const currentRows = await loadCatalog();
+    const sourceUrls = model
+        ? currentRows.flatMap(row => (row.sources ?? []).map(source => source.url))
+        : [];
+
+    const collected = imagesOnly ? [] : await collectMotorcycles({ model, sourceUrls, verbose });
     if (!imagesOnly && !collected.length) {
         throw new Error("Nenhuma coleta válida. Nenhuma atualização será aplicada.");
     }
@@ -124,8 +105,6 @@ async function main() {
     const freshBySlug = new Map(collected
         .filter(m => !model || m.slug === model)
         .map(m => [m.slug, m]));
-
-    const currentRows = await loadCatalog();
     const currentBySlug = new Map(currentRows.map(row => [row.slug, row]));
     const slugs = new Set([...currentBySlug.keys(), ...freshBySlug.keys()]);
     const plans: ChangePlan[] = [];
@@ -177,7 +156,7 @@ async function main() {
                 slug, previous, changes, uploads: imagePlan.uploads,
                 warnings: [...warnings, ...imagePlan.warnings],
             };
-            printPlan(plan);
+            if (!apply || !Object.keys(changes).length) printPlan(plan, verbose);
             if (Object.keys(changes).length) plans.push(plan);
         } catch (error) {
             failed = true;
@@ -185,9 +164,10 @@ async function main() {
         }
     }
 
-    console.log("\nModelos com atualizações pendentes:", plans.length);
+    console.log("\nRESUMO | " + plans.length + " modelo(s) pendente(s) | " +
+        plans.reduce((total, plan) => total + plan.uploads.length, 0) + " arquivo(s) para enviar.");
     if (!apply || !plans.length) {
-        if (!apply && plans.length) console.log("Para revisar e publicar: execute novamente com --apply.");
+        if (!apply && plans.length) console.log("Simulação concluída. Para revisar e publicar, adicione --apply.");
         if (failed) process.exitCode = 1;
         return;
     }
@@ -195,7 +175,7 @@ async function main() {
     const rl = createInterface({ input: stdin, output: stdout });
     try {
         for (const plan of plans) {
-            printPlan(plan);
+            printPlan(plan, verbose);
             const answer = (await rl.question("Aplicar estas mudanças? [s/N] ")).trim().toLowerCase();
             if (answer !== "s" && answer !== "sim") {
                 console.log("Ignorada:", plan.slug);
@@ -219,3 +199,4 @@ main().catch(error => {
     console.error(error);
     process.exitCode = 1;
 });
+

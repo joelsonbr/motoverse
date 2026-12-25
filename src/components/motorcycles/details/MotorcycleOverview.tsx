@@ -1,14 +1,40 @@
 import { Link } from "react-router-dom";
-import { GitCompare, Gauge, Zap, Weight, Layers } from "lucide-react";
+import {
+    GitCompare,
+    Gauge,
+    Zap,
+    Weight,
+    Layers,
+} from "lucide-react";
 
 import type { Motorcycle } from "../../../types/motorcycle";
 
 interface MotorcycleOverviewProps {
     motorcycle: Motorcycle;
+    selectedColorId?: string;
+    onSelectColor: (id: string) => void;
+}
+
+function getColorBackground(hex: string[]): string {
+    const colors = hex.filter(
+        color => /^#[0-9a-f]{6}$/i.test(color)
+    );
+
+    if (colors.length === 0) return "#52525B";
+    if (colors.length === 1) return colors[0];
+
+    return `conic-gradient(${colors
+        .map(
+            (color, index) =>
+                `${color} ${(index * 100) / colors.length}% ${((index + 1) * 100) / colors.length}%`
+        )
+        .join(", ")})`;
 }
 
 export default function MotorcycleOverview({
     motorcycle,
+    selectedColorId,
+    onSelectColor,
 }: MotorcycleOverviewProps) {
 
     const price = motorcycle.price === null
@@ -19,6 +45,8 @@ export default function MotorcycleOverview({
         }).format(motorcycle.price);
 
     const accent = motorcycle.theme?.primary || "#ef4444";
+
+    const colorVariants = motorcycle.colorVariants ?? [];
 
     const highlights = [
         {
@@ -80,7 +108,7 @@ export default function MotorcycleOverview({
 
             {/* Indicadores */}
             <div className="my-8 grid grid-cols-2 gap-3">
-                {highlights.map((item) => (
+                {highlights.map(item => (
                     <div
                         key={item.label}
                         className="rounded-xl border border-border bg-surface p-4"
@@ -102,30 +130,69 @@ export default function MotorcycleOverview({
                 ))}
             </div>
 
-            {/* Cores */}
-            {motorcycle.colors?.length > 0 && (
+            {/* Seletor dinâmico de cores */}
+            {colorVariants.length > 0 && (
                 <div className="mb-6">
                     <p className="mb-3 text-xs uppercase tracking-wider text-muted">
-                        Cores disponíveis
+                        Cores disponíveis ({colorVariants.length})
                     </p>
 
                     <div className="flex flex-wrap gap-2">
-                        {motorcycle.colors.map((color) => (
-                            <span
-                                key={color}
-                                className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs"
-                            >
-                                <span
-                                    style={{ backgroundColor: accent }}
-                                    className="h-3 w-3 rounded-full"
-                                />
 
-                                {color}
-                            </span>
-                        ))}
+                        {colorVariants.map(color => {
+                            const isSelected =
+                                selectedColorId === color.id;
+
+                            return (
+                                <button
+                                    key={color.id}
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() => onSelectColor(color.id)}
+                                    className={`flex items-center gap-3 rounded-xl border px-3 py-3 text-left text-xs transition-all ${
+                                        isSelected
+                                            ? "border-primary bg-primary/10"
+                                            : "border-border bg-surface hover:border-primary"
+                                    }`}
+                                >
+                                    <span
+                                        style={{
+                                            background: getColorBackground(
+                                                color.hex ?? []
+                                            ),
+                                        }}
+                                        className="h-7 w-7 shrink-0 rounded-full border border-white/20"
+                                    />
+
+                                    <span>{color.name}</span>
+                                </button>
+                            );
+                        })}
+
                     </div>
                 </div>
             )}
+
+            {/* Cores legadas */}
+            {colorVariants.length === 0 &&
+                motorcycle.colors?.length > 0 && (
+                    <div className="mb-6">
+                        <p className="mb-3 text-xs uppercase tracking-wider text-muted">
+                            Cores disponíveis
+                        </p>
+
+                        <div className="flex flex-wrap gap-2">
+                            {motorcycle.colors.map(color => (
+                                <span
+                                    key={color}
+                                    className="rounded-lg border border-border px-3 py-2 text-xs"
+                                >
+                                    {color}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
             {/* Preço */}
             <div className="mt-auto border-t border-border pt-6">

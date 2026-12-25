@@ -2,15 +2,12 @@ import { mkdir } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { scrapeKawasaki } from "./brands/kawasaki";
 import { scrapeYamaha } from "./brands/yamaha";
-
 import { normalizeKawasaki } from "./normalizers/normalizeKawasaki";
 import { normalizeYamaha } from "./normalizers/normalizeYamaha";
-
 import { validateMotorcycle } from "./validators/validateMotorcycle";
 import { createOutputDirectory, saveOutput } from "./core/saveOutput";
-
+import { selectCollectionUrls } from "./core/selectUrls.ts";
 import type { NormalizedMotorcycle } from "./normalizers/types";
-
 import kawasakiUrls from "./urls/kawasaki.json";
 import yamahaUrls from "./urls/yamaha.json";
 
@@ -27,93 +24,73 @@ const manufacturers = {
     },
 };
 
+interface CollectionOptions {
+    model?: string;
+    sourceUrls?: string[];
+    verbose?: boolean;
+}
+
 function getManufacturer(url: string) {
     const hostname = new URL(url).hostname.replace(/^www\./, "");
-
-    const manufacturer =
-        manufacturers[hostname as keyof typeof manufacturers];
-
-    if (!manufacturer) {
-        throw new Error(`Fabricante não suportada: ${hostname}`);
-    }
-
+    const manufacturer = manufacturers[hostname as keyof typeof manufacturers];
+    if (!manufacturer) throw new Error("Fabricante não suportada: " + hostname);
     return manufacturer;
 }
 
 async function processMotorcycle(
-    url: string
+    url: string, { model, verbose = true }: CollectionOptions,
 ): Promise<NormalizedMotorcycle> {
-
     const manufacturer = getManufacturer(url);
-
-    const raw = await manufacturer.scrape(url);
-
+    const raw = await manufacturer.scrape(url, verbose);
     const validation = validateMotorcycle(raw);
-
     const directory = await createOutputDirectory(raw);
 
-    await saveOutput(directory, "raw.json", raw);
-    await saveOutput(directory, "validation.json", validation);
+    await saveOutput(directory, "raw.json", raw, verbose);
+    await saveOutput(directory, "validation.json", validation, verbose);
 
-    if (!validation.valid) {
-        throw new Error(`Dados inválidos: ${raw.model}`);
-    }
-
+    if (!validation.valid) throw new Error("Dados inválidos: " + raw.model);
     const normalized = manufacturer.normalize(raw);
 
-    await saveOutput(directory, "normalized.json", normalized);
+    // Uma página da Yamaha pode mudar de ano sem mudar a URL.
+    // Não permita que uma coleta de outro ano altere o modelo solicitado.
+    if (model && normalized.slug !== model) {
+        throw new Error("A fonte retornou " + normalized.slug +
+            ", mas o modelo solicitado foi " + model + ".");
+    }
 
+    await saveOutput(directory, "normalized.json", normalized, verbose);
     return normalized;
 }
 
-export async function collectMotorcycles(): Promise<NormalizedMotorcycle[]> {
+export async function collectMotorcycles(options: CollectionOptions = {}): Promise<NormalizedMotorcycle[]> {
     const start = Date.now();
-
+    const verbose = options.verbose ?? true;
+    const selectedUrls = selectCollectionUrls(urls, options);
     const motorcycles: NormalizedMotorcycle[] = [];
-    const report = [];
 
-    console.log("\nMOTOVERSE DATA ENGINE\n");
+    console.log("\nCOLETA OFICIAL — " + selectedUrls.length +
+        (selectedUrls.length === 1 ? " página" : " páginas"));
 
-    for (const url of urls) {
+    for (const url of selectedUrls) {
         try {
-            const motorcycle = await processMotorcycle(url);
-
+            const motorcycle = await processMotorcycle(url, options);
             motorcycles.push(motorcycle);
-
-            report.push({
-                marca: motorcycle.brand,
-                modelo: motorcycle.model,
-                ano: motorcycle.year,
-                preco: motorcycle.price,
-                status: "Sucesso",
-            });
-
+            console.log("  OK | " + motorcycle.brand + " " + motorcycle.model +
+                " " + motorcycle.year + " | " + motorcycle.colors.length + " cores");
         } catch (error) {
-            console.error("Falha:", url, error);
-
-            report.push({
-                url,
-                status: "Falhou",
-            });
+            if (verbose) console.error("  FALHA |", url, error);
+            else console.error("  FALHA |", url, "|", error instanceof Error ? error.message : String(error));
         }
     }
 
-    // Sempre grava a coleta atual, mesmo se todas as fontes falharem.
     await mkdir("scripts/scrapers/output", { recursive: true });
-    {
-        await saveOutput(
-            "scripts/scrapers/output",
-            "motorcycles.json",
-            motorcycles
-        );
-    }
 
-    console.log("\nRELATÓRIO FINAL\n");
+    // Uma coleta filtrada não substitui o snapshot geral.
+    const outputName = options.model ? "motorcycles-filtered.json" : "motorcycles.json";
+    await saveOutput("scripts/scrapers/output", outputName, motorcycles, verbose);
 
-    console.table(report);
-
-    console.log("Motos coletadas:", motorcycles.length);
-    console.log("Tempo:", (Date.now() - start) / 1000, "segundos");
+    console.log("Coletadas: " + motorcycles.length + "/" + selectedUrls.length +
+        " | " + ((Date.now() - start) / 1000).toFixed(2) + "s");
     return motorcycles;
 }
 

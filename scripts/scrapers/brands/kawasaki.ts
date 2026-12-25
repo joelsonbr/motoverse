@@ -15,7 +15,8 @@ const clean = (value: string) =>
         .trim();
 
 export async function scrapeKawasaki(
-    url: string
+    url: string,
+    verbose = true
 ): Promise<ScrapedMotorcycle> {
 
     const html = await fetchHtml(url);
@@ -229,7 +230,7 @@ export async function scrapeKawasaki(
 
     // DIAGNÓSTICO
 
-    console.table({
+    if (verbose) console.table({
         modelo: model || "Não encontrado",
         ano: year ?? "Não encontrado",
         textoPreco: priceText || "Não encontrado",

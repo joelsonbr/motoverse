@@ -42,7 +42,8 @@ export async function createOutputDirectory(
 export async function saveOutput(
     directory: string,
     filename: string,
-    data: unknown
+    data: unknown,
+    verbose = true
 ): Promise<void> {
 
     const filepath = join(directory, filename);
@@ -53,5 +54,6 @@ export async function saveOutput(
         "utf8"
     );
 
-    console.log("Arquivo salvo:", filepath);
+    if (verbose) console.log("Arquivo salvo:", filepath);
 }
+
