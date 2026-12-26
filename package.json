@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "motorcycles:update": "node --import tsx scripts/motorcycles/update.ts",
     "motorcycles:images": "node --import tsx scripts/motorcycles/update.ts --images-only",
-    "motorcycles:test": "node --import tsx --test scripts/motorcycles/update.test.ts scripts/scrapers/validators/kawasaki-quality.test.ts",
+    "motorcycles:test": "node --import tsx --test scripts/motorcycles/update.test.ts scripts/scrapers/validators/kawasaki-quality.test.ts scripts/motorcycles/audit.test.ts",
     "motorcycles:colors": "node --import tsx scripts/motorcycles/colors.ts",
     "demo": "vite --mode demo",
     "build:demo": "tsc -b && vite build --mode demo --outDir dist-demo",
@@ -19,7 +19,8 @@
     "images:check": "node --import tsx scripts/motorcycles/check-images.ts",
     "check": "tsc -p tsconfig.scripts.json && npm run lint && npm run motorcycles:test && npm run images:check && npm run build",
     "test:ui": "node scripts/tests/browser.mjs",
-    "test:offline": "node --import tsx scripts/tests/offline.mjs"
+    "test:offline": "node --import tsx scripts/tests/offline.mjs",
+    "motorcycles:audit": "node --import tsx scripts/motorcycles/audit.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.2",
