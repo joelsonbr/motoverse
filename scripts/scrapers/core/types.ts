@@ -18,7 +18,8 @@ export interface ScrapedMotorcycle {
     brand: string;
     model: string;
     year: number;
-    price: number;
+    price: number | null;
+    priceSource?: string;
     currency: string;
     includesFreight: boolean | null;
 

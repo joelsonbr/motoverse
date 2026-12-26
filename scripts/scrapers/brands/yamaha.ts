@@ -1,5 +1,6 @@
 import { fetchHtml } from "../core/fetchHtml";
 import { parseYamahaHtml } from "./yamahaHtml";
+import { withYamahaSuggestedPrice } from "./yamahaPrice";
 
 import { chromium } from "playwright";
 import type { ScrapedMotorcycle } from "../core/types";
@@ -9,7 +10,7 @@ export async function scrapeYamaha(url: string, verbose = true): Promise<Scraped
 
     try {
         const product = parseYamahaHtml(await fetchHtml(url), url);
-        if (product) return product;
+        if (product) return withYamahaSuggestedPrice(product, verbose);
     } catch (error) {
         if (verbose) console.warn("HTML indisponível. Tentando pelo navegador.", error);
     }
@@ -75,26 +76,6 @@ export async function scrapeYamaha(url: string, verbose = true): Promise<Scraped
         const brand = "Yamaha";
 
         const model = (await page.locator("span.font-black.text-xl").first().innerText()).trim();
-
-        // ==========================================
-        // PREÇO E FRETE
-        // ==========================================
-
-        const priceLocator = page.locator("span.font-black.text-2xl").first();
-
-        const priceText = await priceLocator.innerText();
-
-        const priceMatch = priceText.match(/R\$\s*([\d.]+,\d{2})/i);
-
-        const price = priceMatch ? Number(priceMatch[1].replace(/\./g, "").replace(",", ".")) : NaN;
-
-        const freightText = await priceLocator.locator("..").innerText();
-
-        const includesFreight = /\+\s*R\$|sem frete/i.test(freightText)
-            ? false
-            : /frete incluso|frete incluído/i.test(freightText)
-              ? true
-              : null;
 
         // ==========================================
         // CORES
@@ -265,10 +246,6 @@ export async function scrapeYamaha(url: string, verbose = true): Promise<Scraped
             throw new Error("Modelo não encontrado.");
         }
 
-        if (!Number.isFinite(price) || price <= 0) {
-            throw new Error("Preço inválido.");
-        }
-
         if (!year) {
             throw new Error("Ano do modelo não encontrado.");
         }
@@ -281,21 +258,24 @@ export async function scrapeYamaha(url: string, verbose = true): Promise<Scraped
         // RESULTADO
         // ==========================================
 
-        const motorcycle: ScrapedMotorcycle = {
-            brand,
-            model,
-            year,
-            price,
-            currency: "BRL",
-            includesFreight,
-            image: null,
-            colors,
-            specifications,
-            technologies: [],
-            features: [],
-            source: url,
-            checkedAt: new Date().toISOString(),
-        };
+        const motorcycle = await withYamahaSuggestedPrice(
+            {
+                brand,
+                model,
+                year,
+                price: null,
+                currency: "BRL",
+                includesFreight: null,
+                image: null,
+                colors,
+                specifications,
+                technologies: [],
+                features: [],
+                source: url,
+                checkedAt: new Date().toISOString(),
+            },
+            verbose,
+        );
 
         if (verbose) console.log("\nRESULTADO DA COLETA");
 

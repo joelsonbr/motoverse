@@ -12,7 +12,7 @@ export interface ChangePlan {
 }
 
 const names: Record<string, string> = {
-    price: "Preço",
+    price: "Preço de referência",
     engine: "Motor",
     dimensions: "Dimensões",
     brakes: "Freios",

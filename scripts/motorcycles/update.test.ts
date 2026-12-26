@@ -1,3 +1,11 @@
+import {
+    parseYamahaSuggestedPrice,
+    yamahaPriceUrl,
+    withYamahaSuggestedPrice,
+} from "../scrapers/brands/yamahaPrice.ts";
+import { normalizeYamaha } from "../scrapers/normalizers/normalizeYamaha.ts";
+import { validateMotorcycle } from "../scrapers/validators/validateMotorcycle.ts";
+import type { ScrapedMotorcycle } from "../scrapers/core/types.ts";
 import { parseYamahaHtml } from "../scrapers/brands/yamahaHtml.ts";
 import sharp from "sharp";
 import { test } from "node:test";
@@ -6,7 +14,7 @@ import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { normalizeColors } from "../scrapers/normalizers/normalizeColors.ts";
-import { mergeColorVariants, planData, type MotorcycleRow } from "../database/sync.ts";
+import { createMotorcycle, mergeColorVariants, planData, type MotorcycleRow } from "../database/sync.ts";
 import { planImages } from "../storage/upload-images.ts";
 import type { Motorcycle } from "../../src/types/motorcycle.ts";
 import { selectCollectionUrls } from "../scrapers/core/selectUrls.ts";
@@ -264,6 +272,120 @@ test("Yamaha extrai o produto correto em HTML sem executar scripts", () => {
         ")</script>";
     const result = parseYamahaHtml(html, url);
     assert.deepEqual(result?.colors, ["Azul"]);
+    assert.equal(result?.price, null);
+    assert.equal(result?.includesFreight, null);
     assert.equal(result?.specifications.Cilindrada, "155 cc");
     assert.equal(parseYamahaHtml(html, url + "-outro"), undefined);
+});
+
+const yamahaProductUrl = "https://www.yamaha-motor.com.br/product/r15-abs-774180";
+
+function priceHtml({
+    model = "R15 ABS",
+    year = 2027,
+    value = "23.790,00",
+    suffix = "à vista, sem frete",
+} = {}) {
+    return (
+        '<link rel="canonical" href="' +
+        yamahaPriceUrl(yamahaProductUrl) +
+        '">' +
+        "<h5>" +
+        model +
+        "</h5><h3>A partir de R$ 23.790,00</h3>" +
+        "<p>Modelo YZF-R15 ABS modelo " +
+        year +
+        ". Preço Público Sugerido: R$ " +
+        value +
+        " " +
+        suffix +
+        ". Preço de Venda R$ 24.919,00 com frete incluso.</p>"
+    );
+}
+
+function yamahaRaw(): ScrapedMotorcycle {
+    return {
+        brand: "Yamaha",
+        model: "R15 ABS",
+        year: 2027,
+        price: 24919,
+        currency: "BRL",
+        includesFreight: null,
+        image: null,
+        colors: ["Racing Blue"],
+        specifications: { Cilindrada: "155 cc", Tipo: "SOHC" },
+        technologies: [],
+        features: [],
+        source: yamahaProductUrl,
+        checkedAt: "2026-12-26T10:00:00.000Z",
+    };
+}
+
+test("Yamaha identifica preço sugerido sem frete e ignora preço de venda", () => {
+    assert.equal(parseYamahaSuggestedPrice(priceHtml(), yamahaProductUrl, "R15 ABS", 2027), 23790);
+    assert.equal(
+        parseYamahaSuggestedPrice(priceHtml({ value: "23.901,50" }), yamahaProductUrl, "R15 ABS", 2027),
+        23901.5,
+    );
+    assert.equal(
+        parseYamahaSuggestedPrice(
+            priceHtml({ suffix: "à vista, com frete incluso" }),
+            yamahaProductUrl,
+            "R15 ABS",
+            2027,
+        ),
+        null,
+    );
+});
+
+test("Yamaha recusa condições de outro ano, modelo, URL ou preços conflitantes", () => {
+    const getPrice = (html: string) =>
+        parseYamahaSuggestedPrice(html, yamahaProductUrl, "R15 ABS", 2027);
+    assert.equal(getPrice(priceHtml({ year: 2026 })), null);
+    assert.equal(getPrice(priceHtml({ model: "R3 ABS CONNECTED" })), null);
+    assert.equal(getPrice(priceHtml().replace("/r15-abs-774180", "/outro-999999")), null);
+    assert.equal(getPrice(priceHtml() + priceHtml({ value: "24.000,00" })), null);
+    assert.equal(getPrice("<h3>A partir de R$ 23.790,00</h3>"), null);
+});
+
+test("preço público confirmado chega ao plano com a fonte oficial", async () => {
+    const raw = await withYamahaSuggestedPrice(yamahaRaw(), false, async (url) => {
+        assert.equal(url, yamahaPriceUrl(yamahaProductUrl));
+        return priceHtml();
+    });
+    assert.equal(raw.price, 23790);
+    assert.equal(raw.includesFreight, false);
+    assert.equal(raw.priceSource, yamahaPriceUrl(yamahaProductUrl));
+    const normalized = normalizeYamaha(raw);
+    const row: MotorcycleRow = {
+        ...createMotorcycle(normalized),
+        id: "test",
+        updated_at: null,
+        price: 24919,
+    };
+    const changes = planData(row, normalized, false);
+    assert.equal(changes.price, 23790);
+    assert.ok(row.sources.some((s) => s.url === raw.priceSource));
+    assert.equal(planData({ ...row, price: 23790 }, normalized, false).price, undefined);
+    assert.equal(planData(row, normalized, true).price, undefined);
+});
+
+test("falha no preço não impede coleta nem sobrescreve valor anterior", async () => {
+    const raw = await withYamahaSuggestedPrice(yamahaRaw(), false, async () => {
+        throw new Error("HTTP 503");
+    });
+    assert.equal(raw.price, null);
+    assert.equal(raw.priceSource, undefined);
+    assert.ok(validateMotorcycle(raw).valid);
+    assert.ok(validateMotorcycle(raw).warnings.some((w) => w.field === "price"));
+    const normalized = normalizeYamaha(raw);
+    assert.equal(createMotorcycle(normalized).price, null);
+    const row: MotorcycleRow = {
+        ...createMotorcycle(normalized),
+        id: "test",
+        updated_at: null,
+        price: 23790,
+    };
+    assert.equal(planData(row, normalized, false).price, undefined);
+    assert.equal(planData(row, normalizeYamaha(yamahaRaw()), false).price, undefined);
 });

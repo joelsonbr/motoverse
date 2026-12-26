@@ -28,6 +28,7 @@ export function normalizeYamaha(motorcycle: ScrapedMotorcycle): NormalizedMotorc
         model: motorcycle.model,
         year: motorcycle.year,
         price: motorcycle.price,
+        priceSource: motorcycle.priceSource,
         currency: motorcycle.currency,
         includesFreight: motorcycle.includesFreight,
         image: motorcycle.image,

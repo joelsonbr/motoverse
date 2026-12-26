@@ -48,9 +48,8 @@ export function parseYamahaHtml(html: string, url: string): ScrapedMotorcycle | 
         .find(
             (p) => p.url === url && p.vehicleModelDate && object(p.brand) && p.brand.name === "Yamaha",
         );
-    if (!product || !object(product.offers) || product.offers.priceCurrency !== "BRL") return;
+    if (!product) return;
     const year = Number(product.vehicleModelDate);
-    const price = Number(product.offers.price);
     const model = typeof product.name === "string" ? product.name.trim() : "";
     const colors = [
         ...new Set(
@@ -60,8 +59,7 @@ export function parseYamahaHtml(html: string, url: string): ScrapedMotorcycle | 
                 .filter(Boolean),
         ),
     ];
-    if (!model || !Number.isInteger(year) || !Number.isFinite(price) || price <= 0 || !colors.length)
-        return;
+    if (!model || !Number.isInteger(year) || !colors.length) return;
     const chunks: string[] = [];
     for (const script of $("script").toArray()) {
         const text = $(script).text().trim();
@@ -78,7 +76,7 @@ export function parseYamahaHtml(html: string, url: string): ScrapedMotorcycle | 
             brand: "Yamaha",
             model,
             year,
-            price,
+            price: null,
             currency: "BRL",
             includesFreight: null,
             image: typeof image === "string" && image.startsWith("https://") ? image : null,

@@ -87,7 +87,11 @@ export function mergeColorVariants(
     return result;
 }
 
-function mergeSources(previous: Source[], fresh: NormalizedMotorcycle): Source[] {
+function mergeSources(
+    previous: Source[],
+    fresh: NormalizedMotorcycle,
+    previousPrice?: number | null,
+): Source[] {
     const result = [...previous];
     const index = result.findIndex((source) => source.url === fresh.source);
     if (index === -1) {
@@ -104,7 +108,24 @@ function mergeSources(previous: Source[], fresh: NormalizedMotorcycle): Source[]
             verifiedAt: fresh.checkedAt,
         };
     }
+    const newPrice = confirmedPrice(fresh);
+    if (newPrice !== null && fresh.priceSource) {
+        const index = result.findIndex((source) => source.url === fresh.priceSource);
+        const source = {
+            name: fresh.brand + " — preço sugerido sem frete",
+            url: fresh.priceSource,
+            verifiedAt: fresh.checkedAt,
+        };
+        if (index === -1) result.push(source);
+        else if (newPrice !== previousPrice) result[index] = source;
+    }
     return result;
+}
+
+function confirmedPrice(fresh: NormalizedMotorcycle): number | null {
+    if (fresh.price === null || !Number.isFinite(fresh.price) || fresh.price <= 0) return null;
+    if (fresh.brand === "Yamaha" && (fresh.includesFreight !== false || !fresh.priceSource)) return null;
+    return fresh.price;
 }
 
 export function createMotorcycle(fresh: NormalizedMotorcycle): Motorcycle {
@@ -115,7 +136,7 @@ export function createMotorcycle(fresh: NormalizedMotorcycle): Motorcycle {
         model: fresh.model,
         year: fresh.year,
         category: "Sport",
-        price: fresh.price,
+        price: confirmedPrice(fresh),
         description: "",
         featured: false,
         engine: { ...fresh.engine, cooling: fresh.engine.cooling ?? "" },
@@ -157,7 +178,8 @@ export function planData(
 
     if (fresh && !colorsOnly) {
         // Preservar campos ausentes na coleta; não excluir dados automaticamente.
-        if (Number.isFinite(fresh.price) && fresh.price > 0) proposed.price = fresh.price;
+        const price = confirmedPrice(fresh);
+        if (price !== null) proposed.price = price;
         proposed.engine = mergeSpecs(current.engine, fresh.engine);
         proposed.dimensions = mergeSpecs(current.dimensions, fresh.dimensions);
         proposed.brakes = mergeSpecs(current.brakes, fresh.brakes);
@@ -167,7 +189,7 @@ export function planData(
             current.technologies ?? [],
             fresh.technologies.map(({ name, description }) => ({ name, description })),
         );
-        proposed.sources = mergeSources(current.sources ?? [], fresh);
+        proposed.sources = mergeSources(current.sources ?? [], fresh, current.price);
     }
 
     return Object.fromEntries(

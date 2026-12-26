@@ -53,7 +53,16 @@ export function validateMotorcycle(motorcycle: ScrapedMotorcycle): ValidationRes
 
     // PREÇO
 
-    if (!Number.isFinite(motorcycle.price) || motorcycle.price <= 0) {
+    if (motorcycle.brand === "Yamaha" && motorcycle.price === null) {
+        addWarning(
+            "price",
+            "Preço público sugerido sem frete não confirmado; nenhum preço será substituído.",
+        );
+    } else if (
+        motorcycle.price === null ||
+        !Number.isFinite(motorcycle.price) ||
+        motorcycle.price <= 0
+    ) {
         addError("price", "Preço inválido.");
     }
 
@@ -61,7 +70,7 @@ export function validateMotorcycle(motorcycle: ScrapedMotorcycle): ValidationRes
         addWarning("currency", "Moeda diferente de BRL.");
     }
 
-    if (motorcycle.includesFreight === null) {
+    if (motorcycle.includesFreight === null && motorcycle.price !== null) {
         addWarning("includesFreight", "Não foi possível identificar a inclusão do frete.");
     }
 
