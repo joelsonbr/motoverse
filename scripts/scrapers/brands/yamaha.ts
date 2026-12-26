@@ -1,20 +1,23 @@
+import { fetchHtml } from "../core/fetchHtml";
+import { parseYamahaHtml } from "./yamahaHtml";
 
 import { chromium } from "playwright";
 import type { ScrapedMotorcycle } from "../core/types";
 
-export async function scrapeYamaha(
-    url: string,
-    verbose = true
-): Promise<ScrapedMotorcycle> {
-
+export async function scrapeYamaha(url: string, verbose = true): Promise<ScrapedMotorcycle> {
     const start = Date.now();
 
+    try {
+        const product = parseYamahaHtml(await fetchHtml(url), url);
+        if (product) return product;
+    } catch (error) {
+        if (verbose) console.warn("HTML indisponível. Tentando pelo navegador.", error);
+    }
+
     const browser = await chromium.launch({
-        headless: false,
-        args: [
-            "--window-size=500,350",
-            "--window-position=-100,900",
-        ],
+        headless: true,
+        executablePath: process.env.CHROMIUM_PATH || undefined,
+        args: ["--window-size=500,350", "--window-position=-100,900"],
     });
 
     try {
@@ -36,10 +39,12 @@ export async function scrapeYamaha(
         }
 
         // Fecha o aviso inicial.
-        const acceptButton = page.getByRole("button", {
-            name: "Aceitar",
-            exact: true,
-        }).first();
+        const acceptButton = page
+            .getByRole("button", {
+                name: "Aceitar",
+                exact: true,
+            })
+            .first();
 
         const hasNotice = await acceptButton
             .waitFor({
@@ -69,45 +74,27 @@ export async function scrapeYamaha(
 
         const brand = "Yamaha";
 
-        const model = (
-            await page
-                .locator("span.font-black.text-xl")
-                .first()
-                .innerText()
-        ).trim();
+        const model = (await page.locator("span.font-black.text-xl").first().innerText()).trim();
 
         // ==========================================
         // PREÇO E FRETE
         // ==========================================
 
-        const priceLocator = page
-            .locator("span.font-black.text-2xl")
-            .first();
+        const priceLocator = page.locator("span.font-black.text-2xl").first();
 
         const priceText = await priceLocator.innerText();
 
-        const priceMatch = priceText.match(
-            /R\$\s*([\d.]+,\d{2})/i
-        );
+        const priceMatch = priceText.match(/R\$\s*([\d.]+,\d{2})/i);
 
-        const price = priceMatch
-            ? Number(
-                priceMatch[1]
-                    .replace(/\./g, "")
-                    .replace(",", ".")
-            )
-            : NaN;
+        const price = priceMatch ? Number(priceMatch[1].replace(/\./g, "").replace(",", ".")) : NaN;
 
-        const freightText = await priceLocator
-            .locator("..")
-            .innerText();
+        const freightText = await priceLocator.locator("..").innerText();
 
-        const includesFreight =
-            /\+\s*R\$|sem frete/i.test(freightText)
-                ? false
-                : /frete incluso|frete incluído/i.test(freightText)
-                    ? true
-                    : null;
+        const includesFreight = /\+\s*R\$|sem frete/i.test(freightText)
+            ? false
+            : /frete incluso|frete incluído/i.test(freightText)
+              ? true
+              : null;
 
         // ==========================================
         // CORES
@@ -115,18 +102,13 @@ export async function scrapeYamaha(
 
         const colors = await page
             .locator("button[aria-label][aria-pressed]")
-            .evaluateAll(elements =>
-                [...new Set(
+            .evaluateAll((elements) => [
+                ...new Set(
                     elements
-                        .map(element =>
-                            element.getAttribute("aria-label")?.trim()
-                        )
-                        .filter(
-                            (value): value is string =>
-                                Boolean(value)
-                        )
-                )]
-            );
+                        .map((element) => element.getAttribute("aria-label")?.trim())
+                        .filter((value): value is string => Boolean(value)),
+                ),
+            ]);
 
         // ==========================================
         // ANO DO MODELO
@@ -155,11 +137,7 @@ export async function scrapeYamaha(
 
             const value = Number(object.vehicleModelDate);
 
-            if (
-                Number.isInteger(value) &&
-                value >= 1900 &&
-                value <= new Date().getFullYear() + 2
-            ) {
+            if (Number.isInteger(value) && value >= 1900 && value <= new Date().getFullYear() + 2) {
                 return value;
             }
 
@@ -188,38 +166,32 @@ export async function scrapeYamaha(
         // ESPECIFICAÇÕES TÉCNICAS
         // ==========================================
 
-        const section = page
-            .locator("[data-maintenance-section]")
-            .first();
+        const section = page.locator("[data-maintenance-section]").first();
 
         await section.waitFor({
             state: "visible",
         });
 
-        await section.getByRole("button", {
-            name: "Especificações Técnicas",
-            exact: true,
-        }).click();
+        await section
+            .getByRole("button", {
+                name: "Especificações Técnicas",
+                exact: true,
+            })
+            .click();
 
-        const specs = section.locator(
-            "[data-maintenance-specs]"
-        );
+        const specs = section.locator("[data-maintenance-specs]");
 
         await specs.waitFor({
             state: "visible",
         });
 
-        const rows = specs.locator(
-            "div.flex.flex-col.sm\\:flex-row"
-        );
+        const rows = specs.locator("div.flex.flex-col.sm\\:flex-row");
 
         await rows.first().waitFor({
             state: "visible",
         });
 
-        const categories = await specs
-            .locator("button")
-            .allTextContents();
+        const categories = await specs.locator("button").allTextContents();
 
         if (verbose) console.log("Categorias:", categories);
 
@@ -237,45 +209,40 @@ export async function scrapeYamaha(
                 exact: true,
             });
 
-            const previousContent =
-                await rows.allTextContents();
+            const previousContent = await rows.allTextContents();
 
-            const isActive = await button.evaluate(
-                element =>
-                    element.classList.contains("bg-neutral-500")
+            const isActive = await button.evaluate((element) =>
+                element.classList.contains("bg-neutral-500"),
             );
 
             if (!isActive) {
                 await button.click();
 
-                await page.waitForFunction(previous => {
-                    const elements = document.querySelectorAll(
-                        "[data-maintenance-specs] div.flex.flex-col.sm\\:flex-row"
-                    );
+                await page.waitForFunction(
+                    (previous) => {
+                        const elements = document.querySelectorAll(
+                            "[data-maintenance-specs] div.flex.flex-col.sm\\:flex-row",
+                        );
 
-                    const current = Array.from(elements).map(
-                        element => element.textContent ?? ""
-                    );
+                        const current = Array.from(elements).map((element) => element.textContent ?? "");
 
-                    return current.length > 0 &&
-                        JSON.stringify(current) !==
-                        JSON.stringify(previous);
-
-                }, previousContent, {
-                    timeout: 10000,
-                });
+                        return (
+                            current.length > 0 && JSON.stringify(current) !== JSON.stringify(previous)
+                        );
+                    },
+                    previousContent,
+                    {
+                        timeout: 10000,
+                    },
+                );
             }
 
-            const data = await rows.evaluateAll(elements =>
-                elements.map(element => ({
-                    name: element
-                        .querySelector("p.font-semibold")
-                        ?.textContent?.trim(),
+            const data = await rows.evaluateAll((elements) =>
+                elements.map((element) => ({
+                    name: element.querySelector("p.font-semibold")?.textContent?.trim(),
 
-                    value: element
-                        .querySelector("p.font-normal")
-                        ?.textContent?.trim(),
-                }))
+                    value: element.querySelector("p.font-normal")?.textContent?.trim(),
+                })),
             );
 
             let count = 0;
@@ -332,27 +299,23 @@ export async function scrapeYamaha(
 
         if (verbose) console.log("\nRESULTADO DA COLETA");
 
-        if (verbose) console.table({
-            marca: motorcycle.brand,
-            modelo: motorcycle.model,
-            ano: motorcycle.year,
-            preco: motorcycle.price,
-            freteIncluso: motorcycle.includesFreight,
-            cores: motorcycle.colors.length,
-            especificacoes: Object.keys(
-                motorcycle.specifications
-            ).length,
-            tempo: `${((Date.now() - start) / 1000).toFixed(2)}s`,
-        });
+        if (verbose)
+            console.table({
+                marca: motorcycle.brand,
+                modelo: motorcycle.model,
+                ano: motorcycle.year,
+                preco: motorcycle.price,
+                freteIncluso: motorcycle.includesFreight,
+                cores: motorcycle.colors.length,
+                especificacoes: Object.keys(motorcycle.specifications).length,
+                tempo: `${((Date.now() - start) / 1000).toFixed(2)}s`,
+            });
 
         return motorcycle;
-
     } catch (error) {
         if (verbose) console.error("Erro no scraper Yamaha:", error);
         throw error;
-
     } finally {
         await browser.close();
     }
 }
-

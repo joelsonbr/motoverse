@@ -1,12 +1,7 @@
+import { galleryFor } from "../utils/gallery";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import {
-    ArrowLeft,
-    ChevronRight,
-    LoaderCircle,
-    AlertCircle,
-    Bike,
-} from "lucide-react";
+import { ArrowLeft, ChevronRight, LoaderCircle, AlertCircle, Bike } from "lucide-react";
 
 import { getMotorcycleBySlug } from "../services/motorcycleService";
 import type { Motorcycle } from "../types/motorcycle";
@@ -23,8 +18,7 @@ export default function MotorcycleDetails() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    const [selectedColorId, setSelectedColorId] =
-        useState<string | null>(null);
+    const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
 
     useEffect(() => {
         let active = true;
@@ -66,18 +60,10 @@ export default function MotorcycleDetails() {
 
     if (loading) {
         return (
-            <div
-                role="status"
-                className="flex min-h-[70vh] flex-col items-center justify-center gap-4"
-            >
-                <LoaderCircle
-                    size={40}
-                    className="animate-spin text-primary"
-                />
+            <div role="status" className="flex min-h-[70vh] flex-col items-center justify-center gap-4">
+                <LoaderCircle size={40} className="animate-spin text-primary" />
 
-                <p className="text-sm text-muted">
-                    Carregando motocicleta...
-                </p>
+                <p className="text-sm text-muted">Carregando motocicleta...</p>
             </div>
         );
     }
@@ -88,22 +74,13 @@ export default function MotorcycleDetails() {
                 {error ? (
                     <AlertCircle size={56} className="text-primary" />
                 ) : (
-                    <Bike
-                        size={64}
-                        strokeWidth={1}
-                        className="text-muted"
-                    />
+                    <Bike size={64} strokeWidth={1} className="text-muted" />
                 )}
 
-                <h1 className="text-3xl">
-                    {error
-                        ? "Erro ao carregar"
-                        : "Motocicleta não encontrada"}
-                </h1>
+                <h1 className="text-3xl">{error ? "Erro ao carregar" : "Motocicleta não encontrada"}</h1>
 
                 <p className="text-sm text-muted">
-                    {error ||
-                        "O modelo solicitado não está disponível no catálogo."}
+                    {error || "O modelo solicitado não está disponível no catálogo."}
                 </p>
 
                 <Link
@@ -117,25 +94,10 @@ export default function MotorcycleDetails() {
         );
     }
 
-    // Variantes cadastradas no Supabase
-    const colorVariants = motorcycle.colorVariants ?? [];
-
-    // Cor selecionada ou primeira cor disponível com imagem principal
-    const selectedColor =
-        colorVariants.find(
-            color => color.id === selectedColorId
-        ) ??
-        colorVariants.find(color => Boolean(color.images?.[0])) ??
-        colorVariants[0];
-
-    // Prioriza a galeria da cor selecionada
-    const galleryImages = selectedColor
-        ? selectedColor.images ?? []
-        : motorcycle.images ?? [];
+    const { color: selectedColor, images: galleryImages } = galleryFor(motorcycle, selectedColorId);
 
     return (
         <article className="container-page py-8 md:py-12">
-
             {/* Breadcrumb */}
             <nav
                 aria-label="Localização da página"
@@ -153,18 +115,17 @@ export default function MotorcycleDetails() {
 
                 <ChevronRight size={14} />
 
-                <span className="text-text">
-                    {motorcycle.model}
-                </span>
+                <span className="text-text">{motorcycle.model}</span>
             </nav>
 
             {/* Apresentação */}
             <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-12">
-
                 <MotorcycleGallery
-                    key={`${motorcycle.slug}-${selectedColor?.id ?? "default"}`}
+                    key={motorcycle.slug}
                     images={galleryImages}
-                    name={`${motorcycle.brand} ${motorcycle.model}`}
+                    name={[motorcycle.brand, motorcycle.model, selectedColor?.name]
+                        .filter(Boolean)
+                        .join(" ")}
                 />
 
                 <MotorcycleOverview
@@ -172,7 +133,6 @@ export default function MotorcycleDetails() {
                     selectedColorId={selectedColor?.id}
                     onSelectColor={setSelectedColorId}
                 />
-
             </div>
 
             {/* Ficha técnica */}
@@ -190,7 +150,6 @@ export default function MotorcycleDetails() {
                     Explorar outras motocicletas
                 </Link>
             </div>
-
         </article>
     );
 }

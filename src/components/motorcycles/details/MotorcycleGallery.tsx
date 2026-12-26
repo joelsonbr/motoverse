@@ -1,219 +1,86 @@
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import {
-    ChevronLeft,
-    ChevronRight,
-    Maximize2,
-    X,
-    Bike,
-} from "lucide-react";
+import { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
+import { views } from "../../../utils/gallery";
+import Photo from "../Photo";
 
-interface MotorcycleGalleryProps {
-    images: string[];
-    name: string;
-}
-
-export default function MotorcycleGallery({
-    images,
-    name,
-}: MotorcycleGalleryProps) {
-    const [activeIndex, setActiveIndex] = useState(0);
-    const [fullscreen, setFullscreen] = useState(false);
-
-    function nextImage() {
-        setActiveIndex((current) =>
-            (current + 1) % images.length
-        );
-    }
-
-    function previousImage() {
-        setActiveIndex((current) =>
-            (current - 1 + images.length) % images.length
-        );
-    }
-
-    useEffect(() => {
-        if (!fullscreen || images.length === 0) return;
-
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key === "Escape") {
-                setFullscreen(false);
-            }
-
-            if (event.key === "ArrowRight") {
-                setActiveIndex((current) =>
-                    (current + 1) % images.length
-                );
-            }
-
-            if (event.key === "ArrowLeft") {
-                setActiveIndex((current) =>
-                    (current - 1 + images.length) % images.length
-                );
-            }
-        }
-
-        window.addEventListener("keydown", handleKeyDown);
-
-        return () => {
-            window.removeEventListener("keydown", handleKeyDown);
-        };
-    }, [fullscreen, images.length]);
-
-    if (images.length === 0) {
-        return (
-            <div className="flex aspect-video flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-surface text-muted">
-                <Bike size={64} strokeWidth={1} />
-                <p>Imagens indisponíveis</p>
-            </div>
-        );
-    }
-
+export default function MotorcycleGallery({ images, name }: { images: string[]; name: string }) {
+    const modal = useRef<HTMLDialogElement>(null);
+    const [index, setIndex] = useState(0);
+    const alt = name + " — " + views[index][1];
+    const move = (delta: number) => setIndex((i) => (i + delta + views.length) % views.length);
+    const control =
+        "absolute top-1/2 -translate-y-1/2 rounded-full bg-black/65 p-2 text-white hover:bg-primary";
+    const arrows = (
+        <>
+            <button
+                className={control + " left-2"}
+                aria-label="Ângulo anterior"
+                onClick={() => move(-1)}
+            >
+                <ChevronLeft />
+            </button>
+            <button className={control + " right-2"} aria-label="Próximo ângulo" onClick={() => move(1)}>
+                <ChevronRight />
+            </button>
+        </>
+    );
     return (
-        <div className="min-w-0 space-y-4">
-
-            {/* Imagem principal */}
-            <div className="group relative aspect-video overflow-hidden rounded-2xl border border-border bg-surface">
-
-                <AnimatePresence mode="wait">
-                    <motion.img
-                        key={activeIndex}
-                        src={images[activeIndex]}
-                        alt={`${name} - imagem ${activeIndex + 1}`}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
-                        className="h-full w-full object-contain"
-                    />
-                </AnimatePresence>
-
-                {/* Contador */}
-                <div className="absolute left-4 top-4 rounded-md border border-white/10 bg-black/60 px-3 py-2 font-mono text-xs text-white backdrop-blur-md">
-                    {String(activeIndex + 1).padStart(2, "0")} /{" "}
-                    {String(images.length).padStart(2, "0")}
-                </div>
-
-                {/* Ampliar */}
-                <button
-                    type="button"
-                    onClick={() => setFullscreen(true)}
-                    aria-label="Ampliar imagem"
-                    className="absolute right-4 top-4 rounded-lg bg-black/60 p-3 text-white transition-colors hover:bg-primary"
-                >
-                    <Maximize2 size={18} />
-                </button>
-
-                {/* Navegação */}
-                {images.length > 1 && (
-                    <>
-                        <button
-                            type="button"
-                            onClick={previousImage}
-                            aria-label="Imagem anterior"
-                            className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-3 text-white transition-colors hover:bg-primary"
-                        >
-                            <ChevronLeft size={22} />
-                        </button>
-
-                        <button
-                            type="button"
-                            onClick={nextImage}
-                            aria-label="Próxima imagem"
-                            className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-3 text-white transition-colors hover:bg-primary"
-                        >
-                            <ChevronRight size={22} />
-                        </button>
-                    </>
+        <section
+            aria-label="Galeria"
+            className="min-w-0"
+            onKeyDown={(e) => {
+                if (e.key === "ArrowRight") move(1);
+                if (e.key === "ArrowLeft") move(-1);
+            }}
+        >
+            <div className="relative aspect-[3/2] overflow-hidden rounded-2xl border border-border bg-surface">
+                <Photo src={images[index]} alt={alt} eager className="h-full w-full object-contain" />
+                {arrows}
+                {images[index] && (
+                    <button
+                        className="absolute right-3 top-3 rounded-lg bg-black/70 p-3 hover:bg-primary"
+                        aria-label="Ampliar imagem"
+                        onClick={() => modal.current?.showModal()}
+                    >
+                        <Maximize2 size={18} />
+                    </button>
                 )}
             </div>
-
-            {/* Miniaturas */}
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                {images.map((image, index) => (
+            <div className="my-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
+                {views.map(([file, label], i) => (
                     <button
-                        key={`${image}-${index}`}
-                        type="button"
-                        onClick={() => setActiveIndex(index)}
-                        aria-label={`Visualizar imagem ${index + 1}`}
-                        aria-pressed={activeIndex === index}
-                        className={`aspect-video overflow-hidden rounded-lg border-2 bg-surface transition-all ${
-                            activeIndex === index
-                                ? "border-primary"
-                                : "border-border opacity-60 hover:opacity-100"
-                        }`}
+                        key={file}
+                        aria-pressed={i === index}
+                        aria-label={label}
+                        className="overflow-hidden rounded-lg border border-border bg-surface text-xs text-muted aria-pressed:border-primary aria-pressed:text-white"
+                        onClick={() => setIndex(i)}
                     >
-                        <img
-                            src={image}
-                            alt={`${name} - miniatura ${index + 1}`}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                        />
+                        <span className="block aspect-video">
+                            <Photo compact src={images[i]} alt={label} />
+                        </span>
+                        <span className="block py-2">{label}</span>
                     </button>
                 ))}
             </div>
-
-            <p className="text-xs text-muted">
-                Imagens ilustrativas geradas por inteligência artificial.
+            <p className="font-mono text-xs text-muted" aria-live="polite">
+                {index + 1} / {views.length} · {alt}
             </p>
-
-            {/* Visualização ampliada */}
-            <AnimatePresence>
-                {fullscreen && (
-                    <motion.div
-                        role="dialog"
-                        aria-modal="true"
-                        aria-label="Galeria ampliada"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 p-4 md:p-12"
-                    >
-                        <button
-                            type="button"
-                            autoFocus
-                            onClick={() => setFullscreen(false)}
-                            aria-label="Fechar galeria"
-                            className="absolute right-5 top-5 rounded-full bg-white/10 p-3 text-white hover:bg-primary"
-                        >
-                            <X size={26} />
-                        </button>
-
-                        <img
-                            src={images[activeIndex]}
-                            alt={`${name} - imagem ampliada`}
-                            className="max-h-[80dvh] max-w-full object-contain"
-                        />
-
-                        {images.length > 1 && (
-                            <>
-                                <button
-                                    type="button"
-                                    onClick={previousImage}
-                                    aria-label="Imagem anterior"
-                                    className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-primary"
-                                >
-                                    <ChevronLeft size={28} />
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={nextImage}
-                                    aria-label="Próxima imagem"
-                                    className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-primary"
-                                >
-                                    <ChevronRight size={28} />
-                                </button>
-                            </>
-                        )}
-
-                        <span className="absolute bottom-6 font-mono text-sm text-white">
-                            {activeIndex + 1} / {images.length}
-                        </span>
-                    </motion.div>
-                )}
-            </AnimatePresence>
-
-        </div>
+            <dialog
+                ref={modal}
+                aria-label="Foto ampliada"
+                className="m-auto h-[88dvh] w-[96vw] bg-background text-white backdrop:bg-black/90"
+            >
+                <Photo src={images[index]} alt={alt} eager className="h-full w-full object-contain" />
+                {arrows}
+                <button
+                    onClick={() => modal.current?.close()}
+                    aria-label="Fechar"
+                    className="absolute right-3 top-3 rounded-full bg-black/75 p-3"
+                >
+                    <X />
+                </button>
+                <p className="absolute bottom-0 left-0 bg-black/70 p-3 text-sm">{alt}</p>
+            </dialog>
+        </section>
     );
 }

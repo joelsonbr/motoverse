@@ -1,0 +1,106 @@
+{
+    "kawasaki-ninja-500-se-2026": [
+        {
+            "id": "limeGreen",
+            "name": "Lime Green",
+            "hex": [
+                "#69BE28"
+            ],
+            "images": []
+        },
+        {
+            "id": "limeGreen-ebony-pearlBlizzardWhite",
+            "name": "Lime Green / Ebony / Pearl Blizzard White",
+            "hex": [
+                "#69BE28",
+                "#18181B",
+                "#FFFFFF"
+            ],
+            "images": []
+        },
+        {
+            "id": "metallicYellowishGreen-ebony",
+            "name": "Metallic Yellowish Green / Ebony",
+            "hex": [
+                "#B5C936",
+                "#18181B"
+            ],
+            "images": []
+        }
+    ],
+    "kawasaki-ninja-zx-4r-se-2027": [
+        {
+            "id": "metallicMatteGraphenesteelGray-metallicSparkBlack",
+            "name": "METALLIC MATTE GRAPHENESTEEL GRAY/METALLIC SPARK BLACK",
+            "hex": [
+                "#575D60",
+                "#19191C"
+            ],
+            "images": []
+        },
+        {
+            "id": "pearlRoboticWhite-metallicSparkBlack",
+            "name": "PEARL ROBOTIC WHITE/METALLIC SPARK BLACK",
+            "hex": [
+                "#F5F5F2",
+                "#19191C"
+            ],
+            "images": []
+        }
+    ],
+    "kawasaki-ninja-650-2026": [
+        {
+            "id": "metallicMatteCarbonGray-flatEbony",
+            "name": "METALLIC MATTE CARBON GRAY/FLAT EBONY",
+            "hex": [
+                "#45494D",
+                "#242426"
+            ],
+            "images": []
+        }
+    ],
+    "yamaha-r15-abs-2027": [
+        {
+            "id": "cinzaStone",
+            "name": "Cinza Stone",
+            "hex": [
+                "#797C80"
+            ],
+            "images": []
+        },
+        {
+            "id": "racingBlue",
+            "name": "Racing Blue",
+            "hex": [
+                "#2563EB"
+            ],
+            "images": []
+        },
+        {
+            "id": "midnightBlack",
+            "name": "Midnight Black",
+            "hex": [
+                "#17171A"
+            ],
+            "images": []
+        }
+    ],
+    "yamaha-r3-abs-connected-2027": [
+        {
+            "id": "racingBlue",
+            "name": "Racing Blue",
+            "hex": [
+                "#2563EB"
+            ],
+            "images": []
+        },
+        {
+            "id": "midnightBlack",
+            "name": "Midnight Black",
+            "hex": [
+                "#17171A"
+            ],
+            "images": []
+        }
+    ]
+}

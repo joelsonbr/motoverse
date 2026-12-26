@@ -1,4 +1,3 @@
-
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -12,25 +11,16 @@ interface MotorcycleIdentity {
     year: number;
 }
 
-export async function createOutputDirectory(
-    motorcycle: MotorcycleIdentity
-): Promise<string> {
-
+export async function createOutputDirectory(motorcycle: MotorcycleIdentity): Promise<string> {
     const brand = createSlug(motorcycle.brand);
 
-    const model = createSlug(
-        `${motorcycle.model} ${motorcycle.year}`
-    );
+    const model = createSlug(`${motorcycle.model} ${motorcycle.year}`);
 
     if (!brand || !model) {
         throw new Error("Identificação da motocicleta inválida.");
     }
 
-    const directory = join(
-        OUTPUT_DIR,
-        brand,
-        model
-    );
+    const directory = join(OUTPUT_DIR, brand, model);
 
     await mkdir(directory, {
         recursive: true,
@@ -43,17 +33,11 @@ export async function saveOutput(
     directory: string,
     filename: string,
     data: unknown,
-    verbose = true
+    verbose = true,
 ): Promise<void> {
-
     const filepath = join(directory, filename);
 
-    await writeFile(
-        filepath,
-        JSON.stringify(data, null, 4),
-        "utf8"
-    );
+    await writeFile(filepath, JSON.stringify(data, null, 4), "utf8");
 
     if (verbose) console.log("Arquivo salvo:", filepath);
 }
-

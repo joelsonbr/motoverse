@@ -12,26 +12,17 @@ import {
     createSlug,
 } from "./parsers";
 
-export function normalizeYamaha(
-    motorcycle: ScrapedMotorcycle
-): NormalizedMotorcycle {
-
+export function normalizeYamaha(motorcycle: ScrapedMotorcycle): NormalizedMotorcycle {
     const s = motorcycle.specifications;
 
-    const dimensions = parseDimensions(
-        s["Comprimento x Largura x Altura"]
-    );
+    const dimensions = parseDimensions(s["Comprimento x Largura x Altura"]);
 
-    const boreStroke = parseBoreStroke(
-        s["Diâmetro X curso"]
-    );
+    const boreStroke = parseBoreStroke(s["Diâmetro X curso"]);
 
     const engineType = s["Tipo"];
 
     return {
-        slug: createSlug(
-            `${motorcycle.brand} ${motorcycle.model} ${motorcycle.year}`
-        ),
+        slug: createSlug(`${motorcycle.brand} ${motorcycle.model} ${motorcycle.year}`),
 
         brand: motorcycle.brand,
         model: motorcycle.model,
@@ -46,12 +37,8 @@ export function normalizeYamaha(
             type: parseText(engineType),
             displacement: parseNumber(s["Cilindrada"]),
             cylinders: parseInteger(s["Cilindros"]),
-            valves: parseInteger(
-                engineType?.match(/(\d+)\s*válvulas/i)?.[1]
-            ),
-            valveSystem: parseText(
-                engineType?.match(/SOHC|DOHC/i)?.[0]
-            ),
+            valves: parseInteger(engineType?.match(/(\d+)\s*válvulas/i)?.[1]),
+            valveSystem: parseText(engineType?.match(/SOHC|DOHC/i)?.[0]),
             power: parseNumber(s["Potência Máxima"]),
             powerRpm: parseRpm(s["Potência Máxima"]),
             torque: parseNumber(s["Torque"]),
@@ -88,9 +75,7 @@ export function normalizeYamaha(
             rearDiameter: parseNumber(s["Ø do freio traseiro"]),
             frontCaliper: null,
             rearCaliper: null,
-            abs: s["Sistema de freios"]
-                ? /\bABS\b/i.test(s["Sistema de freios"])
-                : null,
+            abs: s["Sistema de freios"] ? /\bABS\b/i.test(s["Sistema de freios"]) : null,
         },
 
         suspension: {
@@ -98,12 +83,10 @@ export function normalizeYamaha(
             rear: parseText(s["Suspensão traseira"]),
             frontDiameter: null,
             frontTravel: parseNumber(
-                s["Curso da suspensão dianteira"]
-                    ?.match(/([\d.,]+)\s*mm\s*\(roda\)/i)?.[1]
+                s["Curso da suspensão dianteira"]?.match(/([\d.,]+)\s*mm\s*\(roda\)/i)?.[1],
             ),
             rearTravel: parseNumber(
-                s["Curso da suspensão traseira"]
-                    ?.match(/([\d.,]+)\s*mm\s*\(roda\)/i)?.[1]
+                s["Curso da suspensão traseira"]?.match(/([\d.,]+)\s*mm\s*\(roda\)/i)?.[1],
             ),
         },
 

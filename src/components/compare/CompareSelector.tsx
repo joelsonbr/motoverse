@@ -1,12 +1,7 @@
+import Photo from "../motorcycles/Photo";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import {
-    Plus,
-    X,
-    Search,
-    Bike,
-    ArrowUpRight,
-} from "lucide-react";
+import { Plus, X, Search, ArrowUpRight } from "lucide-react";
 
 import type { Motorcycle } from "../../types/motorcycle";
 
@@ -25,30 +20,22 @@ export default function CompareSelector({
     onAdd,
     onRemove,
 }: CompareSelectorProps) {
-
     const [search, setSearch] = useState("");
     const [expanded, setExpanded] = useState(false);
 
     const available = motorcycles.filter((motorcycle) => {
-        const name =
-            `${motorcycle.brand} ${motorcycle.model}`
-                .toLowerCase();
+        const name = `${motorcycle.brand} ${motorcycle.model}`.toLowerCase();
 
         return (
-            !selected.some(
-                (item) => item.slug === motorcycle.slug
-            ) &&
+            !selected.some((item) => item.slug === motorcycle.slug) &&
             name.includes(search.trim().toLowerCase())
         );
     });
 
     return (
         <section>
-
             <div className="mb-6 flex items-center justify-between">
-                <h2 className="text-xl">
-                    Motocicletas selecionadas
-                </h2>
+                <h2 className="text-xl">Motocicletas selecionadas</h2>
 
                 <span className="font-mono text-xs text-muted">
                     {selected.length} / {MAX_MOTORCYCLES}
@@ -57,25 +44,13 @@ export default function CompareSelector({
 
             {/* Motocicletas selecionadas */}
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
                 {selected.map((motorcycle) => (
                     <article
                         key={motorcycle.slug}
                         className="relative overflow-hidden rounded-2xl border border-border bg-surface"
                     >
-
                         <div className="relative aspect-video bg-background">
-                            {motorcycle.images?.[0] ? (
-                                <img
-                                    src={motorcycle.images[0]}
-                                    alt={motorcycle.model}
-                                    className="h-full w-full object-cover"
-                                />
-                            ) : (
-                                <div className="flex h-full items-center justify-center text-muted">
-                                    <Bike size={48} />
-                                </div>
-                            )}
+                            <Photo src={motorcycle.images?.[0]} alt={motorcycle.model} compact />
 
                             <button
                                 type="button"
@@ -92,9 +67,7 @@ export default function CompareSelector({
                                 {motorcycle.brand} / {motorcycle.year}
                             </span>
 
-                            <h3 className="mt-2 text-xl">
-                                {motorcycle.model}
-                            </h3>
+                            <h3 className="mt-2 text-xl">{motorcycle.model}</h3>
 
                             <Link
                                 to={`/motos/${motorcycle.slug}`}
@@ -104,7 +77,6 @@ export default function CompareSelector({
                                 <ArrowUpRight size={14} />
                             </Link>
                         </div>
-
                     </article>
                 ))}
 
@@ -122,22 +94,16 @@ export default function CompareSelector({
                             <Plus size={28} />
                         </div>
 
-                        <span className="text-sm font-medium">
-                            Adicionar motocicleta
-                        </span>
+                        <span className="text-sm font-medium">Adicionar motocicleta</span>
                     </button>
                 ))}
-
             </div>
 
             {/* Seletor */}
             {expanded && selected.length < MAX_MOTORCYCLES && (
                 <div className="mt-6 rounded-2xl border border-border bg-surface p-5 md:p-6">
-
                     <div className="mb-5 flex items-center justify-between">
-                        <h3 className="text-lg">
-                            Escolher motocicleta
-                        </h3>
+                        <h3 className="text-lg">Escolher motocicleta</h3>
 
                         <button
                             type="button"
@@ -160,15 +126,12 @@ export default function CompareSelector({
                             aria-label="Pesquisar motocicleta"
                             placeholder="Pesquisar por marca ou modelo..."
                             value={search}
-                            onChange={(event) =>
-                                setSearch(event.target.value)
-                            }
+                            onChange={(event) => setSearch(event.target.value)}
                             className="w-full rounded-lg border border-border bg-background py-3 pl-11 pr-4 text-sm outline-none focus:border-primary"
                         />
                     </div>
 
                     <div className="max-h-96 space-y-3 overflow-y-auto">
-
                         {available.map((motorcycle) => (
                             <button
                                 key={motorcycle.slug}
@@ -181,40 +144,18 @@ export default function CompareSelector({
                                 className="flex w-full items-center gap-4 rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-primary"
                             >
                                 <div className="flex aspect-video w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface">
-
-                                    {motorcycle.images?.[0] ? (
-                                        <img
-                                            src={motorcycle.images[0]}
-                                            alt={motorcycle.model}
-                                            className="h-full w-full object-cover"
-                                        />
-                                    ) : (
-                                        <Bike
-                                            size={24}
-                                            className="text-muted"
-                                        />
-                                    )}
-
+                                    <Photo src={motorcycle.images?.[0]} alt={motorcycle.model} compact />
                                 </div>
 
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-xs text-primary">
-                                        {motorcycle.brand}
-                                    </p>
+                                    <p className="text-xs text-primary">{motorcycle.brand}</p>
 
-                                    <p className="mt-1 text-sm font-semibold">
-                                        {motorcycle.model}
-                                    </p>
+                                    <p className="mt-1 text-sm font-semibold">{motorcycle.model}</p>
 
-                                    <p className="mt-1 text-xs text-muted">
-                                        {motorcycle.year}
-                                    </p>
+                                    <p className="mt-1 text-xs text-muted">{motorcycle.year}</p>
                                 </div>
 
-                                <Plus
-                                    size={20}
-                                    className="shrink-0 text-primary"
-                                />
+                                <Plus size={20} className="shrink-0 text-primary" />
                             </button>
                         ))}
 
@@ -223,12 +164,9 @@ export default function CompareSelector({
                                 Nenhuma motocicleta disponível.
                             </p>
                         )}
-
                     </div>
-
                 </div>
             )}
-
         </section>
     );
 }

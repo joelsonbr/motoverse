@@ -29,3 +29,6 @@ supabase/.temp/
 
 # MotoVerse Data Engine
 scripts/scrapers/output/
+!.env.seed.example
+dist-demo
+reports/

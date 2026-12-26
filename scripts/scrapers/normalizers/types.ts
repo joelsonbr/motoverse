@@ -1,8 +1,4 @@
-
-import type {
-    ScrapedTechnology,
-    ScrapedFeature,
-} from "../core/types";
+import type { ScrapedTechnology, ScrapedFeature } from "../core/types";
 
 export interface NormalizedEngine {
     type: string | null;
@@ -70,6 +66,7 @@ export interface NormalizedTires {
 }
 
 export interface NormalizedMotorcycle {
+    warnings?: string[];
     slug: string;
     brand: string;
     model: string;

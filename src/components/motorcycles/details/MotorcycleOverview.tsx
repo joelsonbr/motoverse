@@ -1,11 +1,5 @@
 import { Link } from "react-router-dom";
-import {
-    GitCompare,
-    Gauge,
-    Zap,
-    Weight,
-    Layers,
-} from "lucide-react";
+import { GitCompare, Gauge, Zap, Weight, Layers } from "lucide-react";
 
 import type { Motorcycle } from "../../../types/motorcycle";
 
@@ -16,9 +10,7 @@ interface MotorcycleOverviewProps {
 }
 
 function getColorBackground(hex: string[]): string {
-    const colors = hex.filter(
-        color => /^#[0-9a-f]{6}$/i.test(color)
-    );
+    const colors = hex.filter((color) => /^#[0-9a-f]{6}$/i.test(color));
 
     if (colors.length === 0) return "#52525B";
     if (colors.length === 1) return colors[0];
@@ -26,7 +18,7 @@ function getColorBackground(hex: string[]): string {
     return `conic-gradient(${colors
         .map(
             (color, index) =>
-                `${color} ${(index * 100) / colors.length}% ${((index + 1) * 100) / colors.length}%`
+                `${color} ${(index * 100) / colors.length}% ${((index + 1) * 100) / colors.length}%`,
         )
         .join(", ")})`;
 }
@@ -36,13 +28,13 @@ export default function MotorcycleOverview({
     selectedColorId,
     onSelectColor,
 }: MotorcycleOverviewProps) {
-
-    const price = motorcycle.price === null
-        ? "Sob consulta"
-        : new Intl.NumberFormat("pt-BR", {
-            style: "currency",
-            currency: "BRL",
-        }).format(motorcycle.price);
+    const price =
+        motorcycle.price === null
+            ? "Sob consulta"
+            : new Intl.NumberFormat("pt-BR", {
+                  style: "currency",
+                  currency: "BRL",
+              }).format(motorcycle.price);
 
     const accent = motorcycle.theme?.primary || "#ef4444";
 
@@ -51,16 +43,13 @@ export default function MotorcycleOverview({
     const highlights = [
         {
             label: "Cilindrada",
-            value: motorcycle.engine.displacement === null
-                ? "—"
-                : `${motorcycle.engine.displacement} cc`,
+            value:
+                motorcycle.engine.displacement === null ? "—" : `${motorcycle.engine.displacement} cc`,
             icon: Gauge,
         },
         {
             label: "Potência",
-            value: motorcycle.engine.power === null
-                ? "—"
-                : `${motorcycle.engine.power} cv`,
+            value: motorcycle.engine.power === null ? "—" : `${motorcycle.engine.power} cv`,
             icon: Zap,
         },
         {
@@ -70,26 +59,18 @@ export default function MotorcycleOverview({
         },
         {
             label: "Peso",
-            value: motorcycle.dimensions.weight === null
-                ? "—"
-                : `${motorcycle.dimensions.weight} kg`,
+            value: motorcycle.dimensions.weight === null ? "—" : `${motorcycle.dimensions.weight} kg`,
             icon: Weight,
         },
     ];
 
     return (
         <div className="flex flex-col">
-
-            <span
-                style={{ color: accent }}
-                className="font-mono text-xs uppercase tracking-widest"
-            >
+            <span style={{ color: accent }} className="font-mono text-xs uppercase tracking-widest">
                 {motorcycle.brand} / {motorcycle.year}
             </span>
 
-            <h1 className="mt-4 text-4xl tracking-tight md:text-5xl">
-                {motorcycle.model}
-            </h1>
+            <h1 className="mt-4 text-4xl tracking-tight md:text-5xl">{motorcycle.model}</h1>
 
             <div className="mt-4 flex flex-wrap gap-2">
                 <span className="rounded-md border border-border bg-surface px-3 py-1 font-mono text-xs uppercase">
@@ -101,31 +82,21 @@ export default function MotorcycleOverview({
                 </span>
             </div>
 
-            <p className="mt-6 text-sm leading-relaxed text-muted md:text-base">
-                {motorcycle.description ||
-                    "Descrição detalhada em breve."}
-            </p>
+            {motorcycle.description && (
+                <p className="mt-6 text-sm leading-relaxed text-muted md:text-base">
+                    {motorcycle.description}
+                </p>
+            )}
 
             {/* Indicadores */}
             <div className="my-8 grid grid-cols-2 gap-3">
-                {highlights.map(item => (
-                    <div
-                        key={item.label}
-                        className="rounded-xl border border-border bg-surface p-4"
-                    >
-                        <item.icon
-                            size={20}
-                            style={{ color: accent }}
-                            className="mb-3"
-                        />
+                {highlights.map((item) => (
+                    <div key={item.label} className="rounded-xl border border-border bg-surface p-4">
+                        <item.icon size={20} style={{ color: accent }} className="mb-3" />
 
-                        <p className="font-heading text-xl font-bold">
-                            {item.value}
-                        </p>
+                        <p className="font-heading text-xl font-bold">{item.value}</p>
 
-                        <p className="mt-1 text-xs text-muted">
-                            {item.label}
-                        </p>
+                        <p className="mt-1 text-xs text-muted">{item.label}</p>
                     </div>
                 ))}
             </div>
@@ -138,10 +109,8 @@ export default function MotorcycleOverview({
                     </p>
 
                     <div className="flex flex-wrap gap-2">
-
-                        {colorVariants.map(color => {
-                            const isSelected =
-                                selectedColorId === color.id;
+                        {colorVariants.map((color) => {
+                            const isSelected = selectedColorId === color.id;
 
                             return (
                                 <button
@@ -157,9 +126,7 @@ export default function MotorcycleOverview({
                                 >
                                     <span
                                         style={{
-                                            background: getColorBackground(
-                                                color.hex ?? []
-                                            ),
+                                            background: getColorBackground(color.hex ?? []),
                                         }}
                                         className="h-7 w-7 shrink-0 rounded-full border border-white/20"
                                     />
@@ -168,41 +135,33 @@ export default function MotorcycleOverview({
                                 </button>
                             );
                         })}
-
                     </div>
                 </div>
             )}
 
             {/* Cores legadas */}
-            {colorVariants.length === 0 &&
-                motorcycle.colors?.length > 0 && (
-                    <div className="mb-6">
-                        <p className="mb-3 text-xs uppercase tracking-wider text-muted">
-                            Cores disponíveis
-                        </p>
+            {colorVariants.length === 0 && motorcycle.colors?.length > 0 && (
+                <div className="mb-6">
+                    <p className="mb-3 text-xs uppercase tracking-wider text-muted">Cores disponíveis</p>
 
-                        <div className="flex flex-wrap gap-2">
-                            {motorcycle.colors.map(color => (
-                                <span
-                                    key={color}
-                                    className="rounded-lg border border-border px-3 py-2 text-xs"
-                                >
-                                    {color}
-                                </span>
-                            ))}
-                        </div>
+                    <div className="flex flex-wrap gap-2">
+                        {motorcycle.colors.map((color) => (
+                            <span
+                                key={color}
+                                className="rounded-lg border border-border px-3 py-2 text-xs"
+                            >
+                                {color}
+                            </span>
+                        ))}
                     </div>
-                )}
+                </div>
+            )}
 
             {/* Preço */}
             <div className="mt-auto border-t border-border pt-6">
-                <p className="text-xs text-muted">
-                    Preço de referência
-                </p>
+                <p className="text-xs text-muted">Preço de referência</p>
 
-                <p className="mt-2 font-heading text-3xl font-bold md:text-4xl">
-                    {price}
-                </p>
+                <p className="mt-2 font-heading text-3xl font-bold md:text-4xl">{price}</p>
 
                 <p className="mt-2 text-xs text-muted">
                     Valores podem variar conforme região e concessionária.
@@ -216,7 +175,6 @@ export default function MotorcycleOverview({
                     Adicionar ao comparador
                 </Link>
             </div>
-
         </div>
     );
 }

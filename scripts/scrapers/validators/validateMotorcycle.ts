@@ -1,4 +1,3 @@
-
 import type { ScrapedMotorcycle } from "../core/types";
 
 export interface ValidationIssue {
@@ -13,10 +12,7 @@ export interface ValidationResult {
     warnings: ValidationIssue[];
 }
 
-export function validateMotorcycle(
-    motorcycle: ScrapedMotorcycle
-): ValidationResult {
-
+export function validateMotorcycle(motorcycle: ScrapedMotorcycle): ValidationResult {
     const issues: ValidationIssue[] = [];
 
     function addError(field: string, message: string) {
@@ -57,10 +53,7 @@ export function validateMotorcycle(
 
     // PREÇO
 
-    if (
-        !Number.isFinite(motorcycle.price) ||
-        motorcycle.price <= 0
-    ) {
+    if (!Number.isFinite(motorcycle.price) || motorcycle.price <= 0) {
         addError("price", "Preço inválido.");
     }
 
@@ -69,10 +62,7 @@ export function validateMotorcycle(
     }
 
     if (motorcycle.includesFreight === null) {
-        addWarning(
-            "includesFreight",
-            "Não foi possível identificar a inclusão do frete."
-        );
+        addWarning("includesFreight", "Não foi possível identificar a inclusão do frete.");
     }
 
     // IMAGEM E CORES
@@ -88,10 +78,7 @@ export function validateMotorcycle(
     // ESPECIFICAÇÕES
 
     if (Object.keys(motorcycle.specifications).length === 0) {
-        addError(
-            "specifications",
-            "Nenhuma especificação técnica encontrada."
-        );
+        addError("specifications", "Nenhuma especificação técnica encontrada.");
     }
 
     // TECNOLOGIAS
@@ -99,33 +86,20 @@ export function validateMotorcycle(
     const technologyNames = new Set<string>();
 
     for (const technology of motorcycle.technologies) {
-
         const name = technology.name.trim().toLowerCase();
 
         if (technologyNames.has(name)) {
-            addWarning(
-                "technologies",
-                `Tecnologia duplicada: ${technology.name}`
-            );
+            addWarning("technologies", `Tecnologia duplicada: ${technology.name}`);
         }
 
         technologyNames.add(name);
 
         if (!technology.description.trim()) {
-            addWarning(
-                "technologies",
-                `Descrição ausente: ${technology.name}`
-            );
+            addWarning("technologies", `Descrição ausente: ${technology.name}`);
         }
 
-        if (
-            name.includes("luzes de curva") &&
-            /kipass/i.test(technology.description)
-        ) {
-            addWarning(
-                "technologies",
-                "Luzes de Curva possui descrição referente ao KIPASS."
-            );
+        if (name.includes("luzes de curva") && /kipass/i.test(technology.description)) {
+            addWarning("technologies", "Luzes de Curva possui descrição referente ao KIPASS.");
         }
     }
 
@@ -134,59 +108,40 @@ export function validateMotorcycle(
     const featureNames = new Set<string>();
 
     for (const feature of motorcycle.features) {
-
         const name = feature.name.trim().toLowerCase();
 
         if (featureNames.has(name)) {
-            addWarning(
-                "features",
-                `Recurso duplicado: ${feature.name}`
-            );
+            addWarning("features", `Recurso duplicado: ${feature.name}`);
         }
 
         featureNames.add(name);
 
         if (!feature.description.trim()) {
-            addWarning(
-                "features",
-                `Descrição ausente: ${feature.name}`
-            );
+            addWarning("features", `Descrição ausente: ${feature.name}`);
         }
     }
 
     // VERIFICAÇÕES ESPECÍFICAS DA KAWASAKI
 
-    if (
-        motorcycle.brand.toLowerCase() === "kawasaki" &&
-        /ninja 500/i.test(motorcycle.model)
-    ) {
-
-        const rearBrake =
-            motorcycle.specifications["Tipo do freio traseiro"];
+    if (motorcycle.brand.toLowerCase() === "kawasaki" && /ninja 500/i.test(motorcycle.model)) {
+        const rearBrake = motorcycle.specifications["Tipo do freio traseiro"];
 
         if (rearBrake && /discos duplos/i.test(rearBrake)) {
             addWarning(
                 "specifications.rearBrake",
-                "Quantidade de discos traseiros precisa de verificação."
+                "Quantidade de discos traseiros precisa de verificação.",
             );
         }
     }
 
     // POSSÍVEL CONFLITO ENTRE PAINÉIS
 
-    const hasLCD = motorcycle.features.some(feature =>
-        /\bLCD\b/i.test(feature.description)
-    );
+    const hasLCD = motorcycle.features.some((feature) => /\bLCD\b/i.test(feature.description));
 
-    const hasTFT = motorcycle.features.some(feature =>
-        /\bTFT\b/i.test(feature.description)
-    );
+    const hasTFT = motorcycle.features.some((feature) => /\bTFT\b/i.test(feature.description));
 
     if (hasLCD && hasTFT) {
-        addWarning(
-            "features.dashboard",
-            "Referências a LCD e TFT encontradas. Verificar a versão."
-        );
+        addWarning("features.dashboard", "Referências a LCD e TFT encontradas. Verificar a versão.");
     }
 
     // FONTE E DATA
@@ -207,13 +162,9 @@ export function validateMotorcycle(
 
     // RESULTADO
 
-    const errors = issues.filter(
-        issue => issue.severity === "error"
-    );
+    const errors = issues.filter((issue) => issue.severity === "error");
 
-    const warnings = issues.filter(
-        issue => issue.severity === "warning"
-    );
+    const warnings = issues.filter((issue) => issue.severity === "warning");
 
     return {
         valid: errors.length === 0,

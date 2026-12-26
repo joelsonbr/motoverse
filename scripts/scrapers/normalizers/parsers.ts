@@ -1,14 +1,9 @@
-
-export function parseText(
-    value?: string | null
-): string | null {
-    return value?.trim() || null;
+export function parseText(value?: string | null): string | null {
+    const text = value?.trim();
+    return !text || /^(n\/d|n\/a|—|-)$/i.test(text) ? null : text;
 }
 
-export function parseNumber(
-    value?: string | null
-): number | null {
-
+export function parseNumber(value?: string | null): number | null {
     if (!value) return null;
 
     const match = value.match(/-?\d+(?:[.,]\d+)?/);
@@ -20,29 +15,19 @@ export function parseNumber(
     return Number.isFinite(number) ? number : null;
 }
 
-export function parseInteger(
-    value?: string | null
-): number | null {
-
+export function parseInteger(value?: string | null): number | null {
     if (!value) return null;
 
-    const match = value.match(
-        /-?\d{1,3}(?:[.,]\d{3})+|-?\d+/
-    );
+    const match = value.match(/-?\d{1,3}(?:[.,]\d{3})+|-?\d+/);
 
     if (!match) return null;
 
-    const number = Number(
-        match[0].replace(/[.,]/g, "")
-    );
+    const number = Number(match[0].replace(/[.,]/g, ""));
 
     return Number.isSafeInteger(number) ? number : null;
 }
 
-export function parseRpm(
-    value?: string | null
-): number | null {
-
+export function parseRpm(value?: string | null): number | null {
     if (!value) return null;
 
     const match = value.match(/([\d.,]+)\s*rpm/i);
@@ -50,10 +35,7 @@ export function parseRpm(
     return match ? parseInteger(match[1]) : null;
 }
 
-export function parseDimensions(
-    value?: string | null
-) {
-
+export function parseDimensions(value?: string | null) {
     const parts = value?.split(/[x×]/i) ?? [];
 
     return {
@@ -63,10 +45,7 @@ export function parseDimensions(
     };
 }
 
-export function parseBoreStroke(
-    value?: string | null
-) {
-
+export function parseBoreStroke(value?: string | null) {
     const parts = value?.split(/[x×]/i) ?? [];
 
     return {
@@ -75,10 +54,7 @@ export function parseBoreStroke(
     };
 }
 
-export function parseCylinders(
-    value?: string | null
-): number | null {
-
+export function parseCylinders(value?: string | null): number | null {
     if (!value) return null;
 
     if (/monocil[ií]ndrico/i.test(value)) return 1;
@@ -91,10 +67,7 @@ export function parseCylinders(
     return match ? Number(match[1]) : null;
 }
 
-export function parseCooling(
-    value?: string | null
-): string | null {
-
+export function parseCooling(value?: string | null): string | null {
     if (!value) return null;
 
     if (/l[ií]quida|l[ií]quido/i.test(value)) {
@@ -109,7 +82,6 @@ export function parseCooling(
 }
 
 export function createSlug(value: string): string {
-
     return value
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")

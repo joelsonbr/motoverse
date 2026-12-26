@@ -1,40 +1,25 @@
-import { createClient } from "@supabase/supabase-js";
-import dotenv from "dotenv";
-
-dotenv.config({ path: ".env.seed" });
-
-const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_SECRET_KEY;
-
-if (!url || !key) {
-    throw new Error("Credenciais não encontradas!");
-}
-
-const supabase = createClient(url, key);
+import { catalogClient } from "../database/client.ts";
+const supabase = catalogClient(true);
 
 async function createBucket() {
-    const { data: buckets, error: listError } =
-        await supabase.storage.listBuckets();
+    const { data: buckets, error: listError } = await supabase.storage.listBuckets();
 
     if (listError) {
         throw new Error(listError.message);
     }
 
-    const exists = buckets.some(
-        bucket => bucket.id === "motorcycles"
-    );
+    const exists = buckets.some((bucket) => bucket.id === "motorcycles");
 
     if (exists) {
         console.log("O bucket já existe!");
         return;
     }
 
-    const { data, error } = await supabase.storage
-        .createBucket("motorcycles", {
-            public: true,
-            fileSizeLimit: 5 * 1024 * 1024,
-            allowedMimeTypes: ["image/webp"],
-        });
+    const { data, error } = await supabase.storage.createBucket("motorcycles", {
+        public: true,
+        fileSizeLimit: 5 * 1024 * 1024,
+        allowedMimeTypes: ["image/webp"],
+    });
 
     if (error) {
         throw new Error(error.message);
@@ -44,7 +29,7 @@ async function createBucket() {
     console.log(data);
 }
 
-createBucket().catch(error => {
+createBucket().catch((error) => {
     console.error(error);
     process.exitCode = 1;
 });

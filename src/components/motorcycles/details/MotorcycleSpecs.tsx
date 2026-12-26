@@ -1,11 +1,4 @@
-import {
-    Gauge,
-    Ruler,
-    ShieldCheck,
-    Settings2,
-    Circle,
-    ChevronDown,
-} from "lucide-react";
+import { Gauge, Ruler, ShieldCheck, Settings2, Circle, ChevronDown } from "lucide-react";
 
 import type { Motorcycle } from "../../../types/motorcycle";
 
@@ -13,10 +6,7 @@ interface MotorcycleSpecsProps {
     motorcycle: Motorcycle;
 }
 
-function formatValue(
-    value: number | string | null | undefined,
-    unit = ""
-): string {
+function formatValue(value: number | string | null | undefined, unit = ""): string {
     if (value === null || value === undefined || value === "") {
         return "Não informado";
     }
@@ -24,17 +14,8 @@ function formatValue(
     return unit ? `${value} ${unit}` : String(value);
 }
 
-export default function MotorcycleSpecs({
-    motorcycle,
-}: MotorcycleSpecsProps) {
-
-    const {
-        engine,
-        dimensions,
-        brakes,
-        suspension,
-        tires,
-    } = motorcycle;
+export default function MotorcycleSpecs({ motorcycle }: MotorcycleSpecsProps) {
+    const { engine, dimensions, brakes, suspension, tires } = motorcycle;
 
     const sections = [
         {
@@ -68,7 +49,7 @@ export default function MotorcycleSpecs({
             items: [
                 ["Freio dianteiro", formatValue(brakes.front)],
                 ["Freio traseiro", formatValue(brakes.rear)],
-                ["ABS", brakes.abs ? "Sim" : "Não"],
+                ["ABS", brakes.abs == null ? "—" : brakes.abs ? "Sim" : "Não"],
             ],
         },
         {
@@ -91,15 +72,12 @@ export default function MotorcycleSpecs({
 
     return (
         <section className="py-16">
-
             <div className="mb-8">
                 <span className="font-mono text-xs uppercase tracking-widest text-primary">
                     Technical Specifications
                 </span>
 
-                <h2 className="mt-3 text-3xl md:text-4xl">
-                    Ficha técnica.
-                </h2>
+                <h2 className="mt-3 text-3xl md:text-4xl">Ficha técnica.</h2>
 
                 <p className="mt-3 text-sm text-muted">
                     Conheça os detalhes técnicos da {motorcycle.model}.
@@ -115,14 +93,9 @@ export default function MotorcycleSpecs({
                     >
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-4 p-5 transition-colors hover:bg-white/5 [&::-webkit-details-marker]:hidden">
                             <div className="flex items-center gap-4">
-                                <section.icon
-                                    size={22}
-                                    className="text-primary"
-                                />
+                                <section.icon size={22} className="text-primary" />
 
-                                <h3 className="text-base">
-                                    {section.title}
-                                </h3>
+                                <h3 className="text-base">{section.title}</h3>
                             </div>
 
                             <ChevronDown
@@ -137,20 +110,15 @@ export default function MotorcycleSpecs({
                                     key={label}
                                     className="grid grid-cols-2 gap-4 border-b border-border px-5 py-4 text-sm last:border-b-0 even:bg-background/30"
                                 >
-                                    <dt className="text-muted">
-                                        {label}
-                                    </dt>
+                                    <dt className="text-muted">{label}</dt>
 
-                                    <dd className="break-words text-right font-medium">
-                                        {value}
-                                    </dd>
+                                    <dd className="break-words text-right font-medium">{value}</dd>
                                 </div>
                             ))}
                         </dl>
                     </details>
                 ))}
             </div>
-
         </section>
     );
 }

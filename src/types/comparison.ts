@@ -1,15 +1,8 @@
 import type { Motorcycle } from "./motorcycle";
 
-export type ComparisonValue =
-    | string
-    | number
-    | boolean
-    | null;
+export type ComparisonValue = string | number | boolean | null;
 
-export type ComparisonDirection =
-    | "higher"
-    | "lower"
-    | "neutral";
+export type ComparisonDirection = "higher" | "lower" | "neutral";
 
 export interface ComparisonField {
     label: string;

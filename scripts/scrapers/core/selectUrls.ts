@@ -6,8 +6,10 @@ interface CollectionSelection {
 function canonicalUrl(value: string): string {
     try {
         const url = new URL(value);
-        return url.hostname.toLowerCase().replace(/^www\./, "") +
-            url.pathname.replace(/\/+$/, "").toLowerCase();
+        return (
+            url.hostname.toLowerCase().replace(/^www\./, "") +
+            url.pathname.replace(/\/+$/, "").toLowerCase()
+        );
     } catch {
         return "";
     }
@@ -35,18 +37,21 @@ export function selectCollectionUrls(
     if (!model) return registered;
 
     const slug = model.trim().toLowerCase();
-    const exact = registered.filter(url => identify(url).exact === slug);
+    const exact = registered.filter((url) => identify(url).exact === slug);
     if (exact.length) return exact;
 
     // Uma fonte já vinculada ao registro deve estar na lista oficial configurada.
     const known = new Set(sourceUrls.map(canonicalUrl).filter(Boolean));
-    const sources = registered.filter(url => known.has(canonicalUrl(url)));
+    const sources = registered.filter((url) => known.has(canonicalUrl(url)));
     if (sources.length === 1) return sources;
 
     const withoutYear = slug.replace(/-\d{4}$/, "");
-    const products = registered.filter(url => identify(url).product === withoutYear);
+    const products = registered.filter((url) => identify(url).product === withoutYear);
     if (products.length === 1) return products;
 
-    throw new Error("Não foi possível localizar uma URL única para " + model +
-        ". Confira as URLs cadastradas nos scrapers. Nenhum outro modelo será coletado.");
+    throw new Error(
+        "Não foi possível localizar uma URL única para " +
+            model +
+            ". Confira as URLs cadastradas nos scrapers. Nenhum outro modelo será coletado.",
+    );
 }

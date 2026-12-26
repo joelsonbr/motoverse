@@ -1,4 +1,3 @@
-
 export interface ScrapedTechnology {
     name: string;
     description: string;

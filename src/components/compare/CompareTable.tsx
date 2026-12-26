@@ -15,42 +15,32 @@ interface CompareTableProps {
     onlyDifferences: boolean;
 }
 
-export default function CompareTable({
-    motorcycles,
-    onlyDifferences,
-}: CompareTableProps) {
-
+export default function CompareTable({ motorcycles, onlyDifferences }: CompareTableProps) {
     if (motorcycles.length < 2) {
         return (
             <div className="flex min-h-64 flex-col items-center justify-center gap-4 rounded-2xl border border-border bg-surface p-6 text-center">
+                <GitCompare size={48} strokeWidth={1} className="text-muted" />
 
-                <GitCompare
-                    size={48}
-                    strokeWidth={1}
-                    className="text-muted"
-                />
-
-                <h3 className="text-xl">
-                    Pronto para comparar?
-                </h3>
+                <h3 className="text-xl">Pronto para comparar?</h3>
 
                 <p className="max-w-md text-sm text-muted">
-                    Selecione pelo menos duas motocicletas para
-                    visualizar suas especificações lado a lado.
+                    Selecione pelo menos duas motocicletas para visualizar suas especificações lado a
+                    lado.
                 </p>
-
             </div>
         );
     }
 
-    const sections = comparisonSections.map((section) => ({
-        ...section,
-        fields: section.fields.filter((field) => {
-            const values = motorcycles.map(field.getValue);
+    const sections = comparisonSections
+        .map((section) => ({
+            ...section,
+            fields: section.fields.filter((field) => {
+                const values = motorcycles.map(field.getValue);
 
-            return !onlyDifferences || hasDifferences(values);
-        }),
-    })).filter((section) => section.fields.length > 0);
+                return !onlyDifferences || hasDifferences(values);
+            }),
+        }))
+        .filter((section) => section.fields.length > 0);
 
     if (sections.length === 0) {
         return (
@@ -62,12 +52,9 @@ export default function CompareTable({
 
     return (
         <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-
             <table className="w-full min-w-[650px] border-collapse text-sm">
-
                 <thead>
                     <tr className="border-b border-border bg-background">
-
                         <th
                             scope="col"
                             className="sticky left-0 z-10 w-44 border-r border-border bg-background p-4 text-left font-medium text-muted md:p-5"
@@ -90,15 +77,12 @@ export default function CompareTable({
                                 </span>
                             </th>
                         ))}
-
                     </tr>
                 </thead>
 
                 <tbody>
-
                     {sections.map((section) => (
                         <Fragment key={section.title}>
-
                             {/* Categoria */}
                             <tr>
                                 <th
@@ -111,20 +95,15 @@ export default function CompareTable({
 
                             {/* Especificações */}
                             {section.fields.map((field) => {
+                                const values = motorcycles.map(field.getValue);
 
-                                const values = motorcycles.map(
-                                    field.getValue
-                                );
-
-                                const highlighted =
-                                    getHighlightedValue(field, values);
+                                const highlighted = getHighlightedValue(field, values);
 
                                 return (
                                     <tr
                                         key={field.label}
                                         className="border-b border-border last:border-b-0 hover:bg-white/[0.02]"
                                     >
-
                                         <th
                                             scope="row"
                                             className="sticky left-0 z-10 border-r border-border bg-surface p-4 text-left text-xs font-medium text-muted md:p-5"
@@ -133,18 +112,14 @@ export default function CompareTable({
                                         </th>
 
                                         {values.map((value, index) => {
-
                                             const isHighlighted =
-                                                highlighted !== null &&
-                                                value === highlighted;
+                                                highlighted !== null && value === highlighted;
 
                                             return (
                                                 <td
                                                     key={motorcycles[index].slug}
                                                     className={`border-r border-border p-4 last:border-r-0 md:p-5 ${
-                                                        isHighlighted
-                                                            ? "bg-green-500/5"
-                                                            : ""
+                                                        isHighlighted ? "bg-green-500/5" : ""
                                                     }`}
                                                 >
                                                     <span
@@ -154,26 +129,18 @@ export default function CompareTable({
                                                                 : "text-text"
                                                         }`}
                                                     >
-                                                        {formatComparisonValue(
-                                                            value,
-                                                            field.unit
-                                                        )}
+                                                        {formatComparisonValue(value, field.unit)}
                                                     </span>
                                                 </td>
                                             );
                                         })}
-
                                     </tr>
                                 );
                             })}
-
                         </Fragment>
                     ))}
-
                 </tbody>
-
             </table>
-
         </div>
     );
 }

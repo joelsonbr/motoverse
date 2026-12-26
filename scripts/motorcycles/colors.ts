@@ -1,3 +1,4 @@
+import { parseArgs } from "node:util";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -12,9 +13,7 @@ async function getFiles(folder: string): Promise<string[]> {
             withFileTypes: true,
         });
 
-        return entries
-            .filter(entry => entry.isFile())
-            .map(entry => entry.name);
+        return entries.filter((entry) => entry.isFile()).map((entry) => entry.name);
     } catch (error) {
         if ((error as NodeJS.ErrnoException).code === "ENOENT") {
             return [];
@@ -25,22 +24,12 @@ async function getFiles(folder: string): Promise<string[]> {
 }
 
 async function main() {
-    const args = process.argv.slice(2);
-    const modelIndex = args.indexOf("--model");
-
-    const model =
-        modelIndex >= 0 ? args[modelIndex + 1] : undefined;
-
-    if (modelIndex >= 0 && (!model || model.startsWith("--"))) {
-        throw new Error("Informe o slug da motocicleta.");
-    }
-
-    console.log("\nMOTOVERSE COLOR INVENTORY");
-
-    const motorcycles = await collectMotorcycles({
-        model,
-        verbose: false,
-    });
+    const {
+        values: { model, brand },
+    } = parseArgs({ options: { model: { type: "string" }, brand: { type: "string" } } });
+    if (model === "" || brand === "") throw new Error("Informe o modelo ou a marca.");
+    console.log("\nMOTOVERSE | CORES POR MODELO");
+    const motorcycles = await collectMotorcycles({ model, brand: brand?.toLowerCase(), verbose: false });
 
     let totalColors = 0;
     let totalMissing = 0;
@@ -50,51 +39,34 @@ async function main() {
 
         const brand = createSlug(motorcycle.brand);
 
-        const modelFolder = motorcycle.slug.replace(
-            `${brand}-`,
-            ""
-        );
+        const modelFolder = motorcycle.slug.replace(`${brand}-`, "");
 
-        console.log(
-            `\n${motorcycle.brand} ${motorcycle.model} ${motorcycle.year}`
-        );
+        console.log(`\n${motorcycle.brand} ${motorcycle.model} ${motorcycle.year}`);
 
         console.log("─".repeat(60));
         console.log(`Cores oficiais: ${variants.length}`);
 
+        if (!variants.length) console.warn("  Nenhuma cor identificada. Confira a página da marca.");
         for (const variant of variants) {
-            const folder = path.join(
-                "src",
-                "assets",
-                "motorcycles",
-                brand,
-                modelFolder,
-                variant.id
-            );
+            const folder = path.join("src", "assets", "motorcycles", brand, modelFolder, variant.id);
 
             const files = await getFiles(folder);
 
-            const missing = imageOrder.filter(
-                image => !files.includes(image)
-            );
+            const missing = imageOrder.filter((image) => !files.includes(image));
 
             const available = imageOrder.length - missing.length;
 
             totalColors++;
             totalMissing += missing.length;
 
-            console.log(
-                `\n  ${variant.name} — ${available}/6 imagens`
-            );
+            console.log(`\n  ${variant.name} — ${available}/6 imagens`);
 
-            console.log(`  Pasta: ${variant.id}`);
+            console.log("  Pasta:", folder);
 
             if (missing.length === 0) {
                 console.log("  Galeria completa!");
             } else {
-                console.log(
-                    `  Imagens faltantes: ${missing.join(", ")}`
-                );
+                console.log(`  Imagens faltantes: ${missing.join(", ")}`);
             }
         }
     }
@@ -110,7 +82,7 @@ async function main() {
     }
 }
 
-main().catch(error => {
+main().catch((error) => {
     console.error(error);
     process.exitCode = 1;
 });

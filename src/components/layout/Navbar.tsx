@@ -1,5 +1,3 @@
-
-
 import { useState } from "react";
 import { NavLink } from "react-router-dom";
 import { Menu, X, ArrowUpRight } from "lucide-react";
@@ -15,19 +13,11 @@ export default function Navbar() {
 
     return (
         <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl">
-
             <div className="container-page flex h-20 items-center justify-between">
-
                 {/* Identidade visual */}
-                <NavLink
-                    to="/"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex items-center gap-3"
-                >
+                <NavLink to="/" onClick={() => setMenuOpen(false)} className="flex items-center gap-3">
                     <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary">
-                        <span className="font-heading text-lg font-bold italic text-white">
-                            MV
-                        </span>
+                        <span className="font-heading text-lg font-bold italic text-white">MV</span>
                     </div>
 
                     <span className="font-heading text-xl font-bold tracking-tight">
@@ -44,9 +34,7 @@ export default function Navbar() {
                             end={item.path === "/"}
                             className={({ isActive }) =>
                                 `text-sm font-medium transition-colors ${
-                                    isActive
-                                        ? "text-primary"
-                                        : "text-muted hover:text-text"
+                                    isActive ? "text-primary" : "text-muted hover:text-text"
                                 }`
                             }
                         >
@@ -75,7 +63,6 @@ export default function Navbar() {
                 >
                     {menuOpen ? <X size={24} /> : <Menu size={24} />}
                 </button>
-
             </div>
 
             {/* Navegação mobile */}
@@ -105,7 +92,6 @@ export default function Navbar() {
                     </div>
                 </nav>
             )}
-
         </header>
     );
 }

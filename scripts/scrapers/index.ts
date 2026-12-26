@@ -25,6 +25,7 @@ const manufacturers = {
 };
 
 interface CollectionOptions {
+    brand?: string;
     model?: string;
     sourceUrls?: string[];
     verbose?: boolean;
@@ -38,7 +39,8 @@ function getManufacturer(url: string) {
 }
 
 async function processMotorcycle(
-    url: string, { model, verbose = true }: CollectionOptions,
+    url: string,
+    { model, verbose = true }: CollectionOptions,
 ): Promise<NormalizedMotorcycle> {
     const manufacturer = getManufacturer(url);
     const raw = await manufacturer.scrape(url, verbose);
@@ -50,55 +52,94 @@ async function processMotorcycle(
 
     if (!validation.valid) throw new Error("Dados inválidos: " + raw.model);
     const normalized = manufacturer.normalize(raw);
+    normalized.warnings = validation.warnings.map((w) => w.message);
 
     // Uma página da Yamaha pode mudar de ano sem mudar a URL.
     // Não permita que uma coleta de outro ano altere o modelo solicitado.
     if (model && normalized.slug !== model) {
-        throw new Error("A fonte retornou " + normalized.slug +
-            ", mas o modelo solicitado foi " + model + ".");
+        throw new Error(
+            "A fonte retornou " + normalized.slug + ", mas o modelo solicitado foi " + model + ".",
+        );
     }
 
     await saveOutput(directory, "normalized.json", normalized, verbose);
     return normalized;
 }
 
-export async function collectMotorcycles(options: CollectionOptions = {}): Promise<NormalizedMotorcycle[]> {
+export async function collectMotorcycles(
+    options: CollectionOptions = {},
+): Promise<NormalizedMotorcycle[]> {
     const start = Date.now();
     const verbose = options.verbose ?? true;
-    const selectedUrls = selectCollectionUrls(urls, options);
+    const sources = options.brand ? { kawasaki: kawasakiUrls, yamaha: yamahaUrls }[options.brand] : urls;
+    if (!sources?.length) throw new Error("Use --brand kawasaki ou --brand yamaha.");
+    const selectedUrls = selectCollectionUrls(sources, options);
     const motorcycles: NormalizedMotorcycle[] = [];
 
-    console.log("\nCOLETA OFICIAL — " + selectedUrls.length +
-        (selectedUrls.length === 1 ? " página" : " páginas"));
+    console.log(
+        "\nCOLETA OFICIAL — " +
+            selectedUrls.length +
+            (selectedUrls.length === 1 ? " página" : " páginas"),
+    );
 
     for (const url of selectedUrls) {
         try {
             const motorcycle = await processMotorcycle(url, options);
             motorcycles.push(motorcycle);
-            console.log("  OK | " + motorcycle.brand + " " + motorcycle.model +
-                " " + motorcycle.year + " | " + motorcycle.colors.length + " cores");
+            console.log(
+                "  OK | " +
+                    motorcycle.brand +
+                    " " +
+                    motorcycle.model +
+                    " " +
+                    motorcycle.year +
+                    " | " +
+                    motorcycle.colors.length +
+                    (motorcycle.colors.length === 1 ? " cor" : " cores"),
+            );
         } catch (error) {
             if (verbose) console.error("  FALHA |", url, error);
-            else console.error("  FALHA |", url, "|", error instanceof Error ? error.message : String(error));
+            else
+                console.error(
+                    "  FALHA |",
+                    url,
+                    "|",
+                    error instanceof Error ? error.message : String(error),
+                );
         }
     }
 
+    if (motorcycles.length !== selectedUrls.length) {
+        console.warn("Coleta incompleta. Confira as falhas acima.");
+        process.exitCode = 1;
+        if (!options.model) return motorcycles;
+        throw new Error("Falha na coleta do modelo solicitado.");
+    }
     await mkdir("scripts/scrapers/output", { recursive: true });
 
     // Uma coleta filtrada não substitui o snapshot geral.
-    const outputName = options.model ? "motorcycles-filtered.json" : "motorcycles.json";
+    const outputName = options.model || options.brand ? "motorcycles-filtered.json" : "motorcycles.json";
     await saveOutput("scripts/scrapers/output", outputName, motorcycles, verbose);
 
-    console.log("Coletadas: " + motorcycles.length + "/" + selectedUrls.length +
-        " | " + ((Date.now() - start) / 1000).toFixed(2) + "s");
+    console.log(
+        "Coletadas: " +
+            motorcycles.length +
+            "/" +
+            selectedUrls.length +
+            " | " +
+            ((Date.now() - start) / 1000).toFixed(2) +
+            "s",
+    );
     return motorcycles;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    collectMotorcycles().then(motorcycles => {
-        if (!motorcycles.length) process.exitCode = 1;
-    }).catch(error => {
-        console.error(error);
-        process.exitCode = 1;
-    });
+    collectMotorcycles()
+        .then((motorcycles) => {
+            if (!motorcycles.length) process.exitCode = 1;
+        })
+        .catch((error) => {
+            console.error(error);
+            process.exitCode = 1;
+        });
 }

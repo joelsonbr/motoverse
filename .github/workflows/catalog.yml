@@ -1,0 +1,70 @@
+name: Revisão do catálogo
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 12 * * *'
+permissions:
+  contents: read
+concurrency: motoverse-catalog
+jobs:
+  review:
+    if: github.event_name == 'workflow_dispatch' || vars.MOTOVERSE_DAILY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      needs_review: ${{ steps.summary.outputs.needs_review }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run images:check
+      - name: Simular com leitura pública
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run motorcycles:update
+      - id: summary
+        if: always()
+        run: |
+          if test -f reports/review.json; then
+            node --input-type=commonjs <<'JS'
+            const {pending,notices}=require('./reports/review.json')
+            const fs=require('node:fs')
+            fs.appendFileSync(process.env.GITHUB_OUTPUT,'needs_review='+Boolean(pending.length || notices.length)+'\n')
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## MotoVerse\nModelos com alterações: '+pending.length+'\n\nModelos com avisos: '+notices.length+'\n')
+          JS
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: revisao-motoverse
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 7
+  notify:
+    needs: review
+    if: always() && vars.MOTOVERSE_ISSUES == 'true' && (needs.review.result == 'failure' || needs.review.outputs.needs_review == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Avisar responsável
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title='MotoVerse | Revisar catálogo'
+          body="Há mudanças, avisos ou erros de coleta. Veja a execução em $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Nenhuma alteração foi publicada."
+          id=$(gh issue list --state open --author 'app/github-actions' --json number,title --jq '.[] | select(.title=="MotoVerse | Revisar catálogo") | .number' | head -1)
+          if [ -n "$id" ]; then
+            gh issue comment "$id" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

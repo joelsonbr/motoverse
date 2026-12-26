@@ -1,8 +1,4 @@
-import type {
-    ComparisonField,
-    ComparisonSection,
-    ComparisonValue,
-} from "../types/comparison";
+import type { ComparisonField, ComparisonSection, ComparisonValue } from "../types/comparison";
 
 export const comparisonSections: ComparisonSection[] = [
     {
@@ -22,6 +18,12 @@ export const comparisonSections: ComparisonSection[] = [
                 label: "Categoria",
                 direction: "neutral",
                 getValue: (m) => m.category,
+            },
+            {
+                label: "Cores cadastradas",
+                direction: "neutral",
+                getValue: (m) =>
+                    m.colorVariants?.map((v) => v.name).join(" · ") || m.colors?.join(" · ") || null,
             },
             {
                 label: "Preço de referência",
@@ -181,10 +183,7 @@ export const comparisonSections: ComparisonSection[] = [
     },
 ];
 
-export function formatComparisonValue(
-    value: ComparisonValue,
-    unit?: string
-): string {
+export function formatComparisonValue(value: ComparisonValue, unit?: string): string {
     if (value === null || value === "") {
         return "Não informado";
     }
@@ -203,27 +202,19 @@ export function formatComparisonValue(
 
         const formatted = value.toLocaleString("pt-BR");
 
-        return unit
-            ? `${formatted} ${unit}`
-            : formatted;
+        return unit ? `${formatted} ${unit}` : formatted;
     }
 
     return value;
 }
 
-export function getHighlightedValue(
-    field: ComparisonField,
-    values: ComparisonValue[]
-): number | null {
-
+export function getHighlightedValue(field: ComparisonField, values: ComparisonValue[]): number | null {
     if (field.direction === "neutral") {
         return null;
     }
 
     const numbers = values.filter(
-        (value): value is number =>
-            typeof value === "number" &&
-            Number.isFinite(value)
+        (value): value is number => typeof value === "number" && Number.isFinite(value),
     );
 
     // Não destacar quando não houver valores diferentes.
@@ -231,13 +222,9 @@ export function getHighlightedValue(
         return null;
     }
 
-    return field.direction === "higher"
-        ? Math.max(...numbers)
-        : Math.min(...numbers);
+    return field.direction === "higher" ? Math.max(...numbers) : Math.min(...numbers);
 }
 
-export function hasDifferences(
-    values: ComparisonValue[]
-): boolean {
+export function hasDifferences(values: ComparisonValue[]): boolean {
     return new Set(values).size > 1;
 }

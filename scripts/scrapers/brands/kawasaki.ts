@@ -2,11 +2,7 @@ import * as cheerio from "cheerio";
 
 import { fetchHtml } from "../core/fetchHtml";
 
-import type {
-    ScrapedMotorcycle,
-    ScrapedTechnology,
-    ScrapedFeature,
-} from "../core/types";
+import type { ScrapedMotorcycle, ScrapedTechnology, ScrapedFeature } from "../core/types";
 
 const clean = (value: string) =>
     value
@@ -14,131 +10,85 @@ const clean = (value: string) =>
         .replace(/\s+/g, " ")
         .trim();
 
-export async function scrapeKawasaki(
-    url: string,
-    verbose = true
-): Promise<ScrapedMotorcycle> {
+export function kawasakiColors($: cheerio.CheerioAPI): string[] {
+    // CORES OFICIAIS
 
+    return [
+        ...new Set(
+            $(".productsummary__color-name")
+                .map((_, element) => clean($(element).text()))
+                .get()
+                .filter(Boolean),
+        ),
+    ];
+}
+
+export async function scrapeKawasaki(url: string, verbose = true): Promise<ScrapedMotorcycle> {
     const html = await fetchHtml(url);
     const $ = cheerio.load(html);
 
     // IDENTIFICAÇÃO
 
-    const model = clean(
-        $('meta[property="og:title"]')
-            .attr("content") ?? ""
-    );
+    const model = clean($('meta[property="og:title"]').attr("content") ?? "");
 
-    const yearMatch = html.match(
-        /document\.loader\.modelYear\s*=\s*["']?(\d{4})/
-    );
+    const yearMatch = html.match(/document\.loader\.modelYear\s*=\s*["']?(\d{4})/);
 
-    const year = yearMatch
-        ? Number(yearMatch[1])
-        : null;
+    const year = yearMatch ? Number(yearMatch[1]) : null;
 
     // PREÇO OFICIAL
 
-    const priceText = clean(
-        $(".stickybar__price").first().text()
-    );
+    const priceText = clean($(".stickybar__price").first().text());
 
-    const priceMatch = priceText.match(
-        /R\$\s*([\d.]+)(?:\s*,\s*(\d{2}))?/i
-    );
+    const priceMatch = priceText.match(/R\$\s*([\d.]+)(?:\s*,\s*(\d{2}))?/i);
 
     const price = priceMatch
-        ? Number(
-            priceMatch[1].replace(/\./g, "") +
-            "." +
-            (priceMatch[2] ?? "00")
-        )
+        ? Number(priceMatch[1].replace(/\./g, "") + "." + (priceMatch[2] ?? "00"))
         : null;
 
-    const freightText = clean(
-        $(".stickybar__price").first().parent().text()
-    );
+    const freightText = clean($(".stickybar__price").first().parent().text());
 
-    const includesFreight =
-        /\+\s*frete|sem frete/i.test(freightText)
-            ? false
-            : /frete incluso|frete incluído/i.test(freightText)
-                ? true
-                : null;
+    const includesFreight = /\+\s*frete|sem frete/i.test(freightText)
+        ? false
+        : /frete incluso|frete incluído/i.test(freightText)
+          ? true
+          : null;
 
     // IMAGEM PRINCIPAL
 
-    const image =
-        $('meta[property="og:image"]')
-            .attr("content") ?? null;
+    const image = $('meta[property="og:image"]').attr("content") ?? null;
 
-    // CORES OFICIAIS
-
-    const colors = [
-        ...new Set(
-            $(".productsummary__color-name")
-                .map((_, element) =>
-                    clean($(element).text())
-                )
-                .get()
-                .filter(Boolean)
-        ),
-    ];
+    const colors = kawasakiColors($);
 
     // ESPECIFICAÇÕES TÉCNICAS
 
     const specifications: Record<string, string> = {};
 
     $(".prodspecs__row").each((_, row) => {
+        const label = clean($(row).find(".prodspecs__header").text());
 
-        const label = clean(
-            $(row).find(".prodspecs__header").text()
-        );
+        const value = clean($(row).find(".prodspecs__data").text());
 
-        const value = clean(
-            $(row).find(".prodspecs__data").text()
-        );
-
-        if (
-            label &&
-            value &&
-            /[\p{L}\p{N}]/u.test(label)
-        ) {
+        if (label && value && /[\p{L}\p{N}]/u.test(label)) {
             specifications[label] = value;
         }
     });
 
     // TECNOLOGIAS
 
-    const technologyMap =
-        new Map<string, ScrapedTechnology>();
+    const technologyMap = new Map<string, ScrapedTechnology>();
 
     $(".prodtechs__item").each((_, element) => {
-
         const item = $(element);
 
-        const name = clean(
-            item.find(".prodtechs__description h6")
-                .text()
-        );
+        const name = clean(item.find(".prodtechs__description h6").text());
 
-        const description = clean(
-            item.find(
-                ".prodtechs__description .cmp-text"
-            ).text()
-        );
+        const description = clean(item.find(".prodtechs__description .cmp-text").text());
 
         const modal = item.next(".prodtechs__modal");
 
-        const details = clean(
-            modal.find(
-                ".prodtechs__modalDescription .cmp-text"
-            ).text()
-        );
+        const details = clean(modal.find(".prodtechs__modalDescription .cmp-text").text());
 
-        const imagePath =
-            item.find(".prodtechs__icon img")
-                .attr("src");
+        const imagePath = item.find(".prodtechs__icon img").attr("src");
 
         if (!name || !description) return;
 
@@ -148,58 +98,35 @@ export async function scrapeKawasaki(
             name,
             description,
             details: details || null,
-            image: imagePath
-                ? new URL(imagePath, url).href
-                : null,
+            image: imagePath ? new URL(imagePath, url).href : null,
             source: url,
         };
 
         const previous = technologyMap.get(key);
 
-        if (
-            !previous ||
-            (technology.details?.length ?? 0) >
-            (previous.details?.length ?? 0)
-        ) {
+        if (!previous || (technology.details?.length ?? 0) > (previous.details?.length ?? 0)) {
             technologyMap.set(key, technology);
         }
     });
 
-    const technologies = [
-        ...technologyMap.values(),
-    ];
+    const technologies = [...technologyMap.values()];
 
     // RECURSOS DA MOTOCICLETA
 
-    const featureMap =
-        new Map<string, ScrapedFeature>();
+    const featureMap = new Map<string, ScrapedFeature>();
 
     $(".prodfeats__content").each((_, element) => {
-
         const item = $(element);
 
-        const name = clean(
-            item.find(".prodfeats__infoContainer h6")
-                .text()
-        );
+        const name = clean(item.find(".prodfeats__infoContainer h6").text());
 
-        const description = clean(
-            item.find(
-                ".prodfeats__infoContainer .cmp-text"
-            ).text()
-        );
+        const description = clean(item.find(".prodfeats__infoContainer .cmp-text").text());
 
         const modal = item.next(".prodfeats__modal");
 
-        const details = clean(
-            modal.find(
-                ".prodfeats__modalInfoContainer .cmp-text"
-            ).text()
-        );
+        const details = clean(modal.find(".prodfeats__modalInfoContainer .cmp-text").text());
 
-        const imagePath = item
-            .find(".prodfeats__image")
-            .attr("src");
+        const imagePath = item.find(".prodfeats__image").attr("src");
 
         if (!name || !description) return;
 
@@ -209,19 +136,13 @@ export async function scrapeKawasaki(
             name,
             description,
             details: details || null,
-            image: imagePath
-                ? new URL(imagePath, url).href
-                : null,
+            image: imagePath ? new URL(imagePath, url).href : null,
             source: url,
         };
 
         const previous = featureMap.get(key);
 
-        if (
-            !previous ||
-            (feature.details?.length ?? 0) >
-            (previous.details?.length ?? 0)
-        ) {
+        if (!previous || (feature.details?.length ?? 0) > (previous.details?.length ?? 0)) {
             featureMap.set(key, feature);
         }
     });
@@ -230,16 +151,17 @@ export async function scrapeKawasaki(
 
     // DIAGNÓSTICO
 
-    if (verbose) console.table({
-        modelo: model || "Não encontrado",
-        ano: year ?? "Não encontrado",
-        textoPreco: priceText || "Não encontrado",
-        preco: price ?? "Não encontrado",
-        cores: colors.length,
-        especificacoes: Object.keys(specifications).length,
-        tecnologias: technologies.length,
-        recursos: features.length,
-    });
+    if (verbose)
+        console.table({
+            modelo: model || "Não encontrado",
+            ano: year ?? "Não encontrado",
+            textoPreco: priceText || "Não encontrado",
+            preco: price ?? "Não encontrado",
+            cores: colors.length,
+            especificacoes: Object.keys(specifications).length,
+            tecnologias: technologies.length,
+            recursos: features.length,
+        });
 
     // VALIDAÇÃO
 
@@ -251,20 +173,12 @@ export async function scrapeKawasaki(
         throw new Error("Ano não encontrado.");
     }
 
-    if (
-        price === null ||
-        !Number.isFinite(price) ||
-        price <= 0
-    ) {
-        throw new Error(
-            `Preço inválido. Texto coletado: "${priceText}"`
-        );
+    if (price === null || !Number.isFinite(price) || price <= 0) {
+        throw new Error(`Preço inválido. Texto coletado: "${priceText}"`);
     }
 
     if (Object.keys(specifications).length === 0) {
-        throw new Error(
-            "Especificações técnicas não encontradas."
-        );
+        throw new Error("Especificações técnicas não encontradas.");
     }
 
     // RESULTADO FINAL

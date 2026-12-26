@@ -1,48 +1,22 @@
-import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Bike, Factory, Gauge, Layers } from "lucide-react";
 
-import { getMotorcycles } from "../../services/motorcycleService";
-import type { Motorcycle } from "../../types/motorcycle";
+import type { useCatalog } from "../../hooks/useCatalog";
 
-export default function Stats() {
-    const [motorcycles, setMotorcycles] = useState<Motorcycle[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(false);
-
-    useEffect(() => {
-        async function loadStats() {
-            try {
-                const data = await getMotorcycles();
-                setMotorcycles(data);
-            } catch (error) {
-                console.error(error);
-                setError(true);
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        loadStats();
-    }, []);
-
+export default function Stats({ motorcycles, loading, error }: ReturnType<typeof useCatalog>) {
     // Cálculo dos indicadores
     const totalMotorcycles = motorcycles.length;
 
-    const totalBrands = new Set(
-        motorcycles.map((motorcycle) => motorcycle.brand)
-    ).size;
+    const totalBrands = new Set(motorcycles.map((motorcycle) => motorcycle.brand)).size;
 
     const maxDisplacement = motorcycles.reduce(
-        (max, motorcycle) =>
-            Math.max(max, motorcycle.engine.displacement ?? 0),
-        0
+        (max, motorcycle) => Math.max(max, motorcycle.engine.displacement ?? 0),
+        0,
     );
 
     const maxCylinders = motorcycles.reduce(
-        (max, motorcycle) =>
-            Math.max(max, motorcycle.engine.cylinders ?? 0),
-        0
+        (max, motorcycle) => Math.max(max, motorcycle.engine.cylinders ?? 0),
+        0,
     );
 
     const stats = [
@@ -66,9 +40,7 @@ export default function Stats() {
         },
         {
             label: "Cilindros",
-            value: maxCylinders
-                ? String(maxCylinders).padStart(2, "0")
-                : "—",
+            value: maxCylinders ? String(maxCylinders).padStart(2, "0") : "—",
             description: "Máximo de cilindros",
             icon: Layers,
         },
@@ -77,7 +49,6 @@ export default function Stats() {
     return (
         <section className="border-y border-border bg-surface/30 py-12">
             <div className="container-page">
-
                 <div className="mb-8 flex items-center gap-3">
                     <span className="h-px w-8 bg-primary" />
 
@@ -107,13 +78,9 @@ export default function Stats() {
                                 {loading || error ? "—" : stat.value}
                             </p>
 
-                            <h3 className="mt-2 text-sm font-semibold">
-                                {stat.label}
-                            </h3>
+                            <h3 className="mt-2 text-sm font-semibold">{stat.label}</h3>
 
-                            <p className="mt-1 text-xs text-muted">
-                                {stat.description}
-                            </p>
+                            <p className="mt-1 text-xs text-muted">{stat.description}</p>
                         </motion.div>
                     ))}
                 </div>
@@ -123,7 +90,6 @@ export default function Stats() {
                         Indicadores temporariamente indisponíveis.
                     </p>
                 )}
-
             </div>
         </section>
     );

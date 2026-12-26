@@ -1,10 +1,5 @@
 export type SortOption =
-    | "default"
-    | "price-asc"
-    | "price-desc"
-    | "displacement-desc"
-    | "power-desc"
-    | "weight-asc";
+    "default" | "price-asc" | "price-desc" | "displacement-desc" | "power-desc" | "weight-asc";
 
 export interface CatalogFilter {
     search: string;
